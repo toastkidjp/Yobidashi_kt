@@ -38,7 +38,7 @@ dependencyResolutionManagement {
             library("coilNetwork", "io.coil-kt.coil3", "coil-network-okhttp").versionRef("coilCompose")
             library("timber", "com.jakewharton.timber", "timber").version("5.0.1")
             library("exifinterface", "androidx.exifinterface", "exifinterface").version("1.4.2")
-            library("composeUi", "androidx.compose.ui", "ui").versionRef("compose")
+            library("composeUi", "androidx.compose.ui", "ui").version("1.13.0")
             library("composeMaterial3", "androidx.compose.material3", "material3").version("1.4.0")
             library("composeFoundation", "androidx.compose.foundation", "foundation").versionRef("compose")
             library("composeAnimation", "androidx.compose.animation", "animation").versionRef("compose")
