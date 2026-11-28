@@ -57,10 +57,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import jp.toastkid.lib.ContentViewModel
 import jp.toastkid.lib.Urls
+import jp.toastkid.lib.clip.Clipboard
 import jp.toastkid.lib.model.OptionMenu
 import jp.toastkid.lib.preference.PreferenceApplier
 import jp.toastkid.navigation.Screen
@@ -419,6 +421,21 @@ private fun AppBarContent(
                     val replace = it.replace("\\u003C", "<")
                     openReaderMode(replace)
                 }
+            }
+
+            HeaderSubButton(
+                jp.toastkid.lib.R.drawable.ic_clip,
+                jp.toastkid.lib.R.string.clip
+            ) {
+                Clipboard.clip(activity, viewModel.url())
+                ViewModelProvider(activity)
+                    .get(ContentViewModel::class.java)
+                    .snackShort(
+                        activity.resources.getString(
+                            jp.toastkid.lib.R.string.message_clip_to,
+                            viewModel.url()
+                        )
+                    )
             }
         }
 
