@@ -19,7 +19,7 @@ buildscript {
     dependencies {
         classpath("com.android.tools.build:gradle:9.5.1")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0")
-        classpath("com.github.triplet.gradle:play-publisher:4.0.0")
+        classpath("com.github.triplet.gradle:play-publisher:4.1.2")
     }
 
 }
