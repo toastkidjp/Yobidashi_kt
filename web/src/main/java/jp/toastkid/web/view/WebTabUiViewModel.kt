@@ -13,6 +13,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import jp.toastkid.lib.ContentViewModel
 import jp.toastkid.web.video.seek.SeekScriptFactory
+import jp.toastkid.web.view.file.FileChooserEvent
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -167,6 +170,14 @@ class WebTabUiViewModel(
 
     fun isBackwardSeekTarget(urlString: String?) =
         seekScriptFactory.isTarget(urlString)
+
+    private val fileChooserEventFlow = MutableSharedFlow<FileChooserEvent>(extraBufferCapacity = 1)
+
+    fun fileChooserEventFlow(): SharedFlow<FileChooserEvent> = fileChooserEventFlow
+
+    fun emitFileChooserEventFlow(uri: FileChooserEvent) {
+        fileChooserEventFlow.tryEmit(uri)
+    }
 
 }
 
