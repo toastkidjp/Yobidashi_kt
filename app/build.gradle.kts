@@ -16,7 +16,11 @@ plugins {
 android {
     namespace = "jp.toastkid.yobidashi"
 
-    compileSdk = BuildTool.compileSdk
+    compileSdk {
+        version = release(BuildTool.compileSdk) {
+            minorApiLevel = 2
+        }
+    }
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
