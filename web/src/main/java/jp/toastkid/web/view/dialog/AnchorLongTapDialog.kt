@@ -154,9 +154,7 @@ internal fun AnchorLongTapDialog(
                             text = stringResource(id = jp.toastkid.lib.R.string.close),
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier
-                                .clickable {
-                                    close()
-                                }
+                                .clickable(onClick = close)
                                 .padding(16.dp)
                         )
                     }
