@@ -9,8 +9,10 @@
 package jp.toastkid.web.webview.factory
 
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Message
 import android.view.View
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import androidx.lifecycle.ViewModelProvider
@@ -19,6 +21,7 @@ import jp.toastkid.lib.ContentViewModel
 import jp.toastkid.lib.image.BitmapCompressor
 import jp.toastkid.web.FaviconApplier
 import jp.toastkid.web.view.WebTabUiViewModel
+import jp.toastkid.web.view.file.FileChooserEvent
 import jp.toastkid.web.webview.CustomViewSwitcher
 import jp.toastkid.web.webview.GlobalWebViewPool
 import java.util.concurrent.TimeUnit
@@ -85,6 +88,16 @@ class WebChromeClientFactory(
                 ViewModelProvider(fragmentActivity)
                     .get(ContentViewModel::class.java)
             }
+        }
+
+        override fun onShowFileChooser(
+            webView: WebView?,
+            filePathCallback: ValueCallback<Array<Uri>>?,
+            fileChooserParams: FileChooserParams?
+        ): Boolean {
+            browserViewModel?.emitFileChooserEventFlow(FileChooserEvent(filePathCallback, fileChooserParams))
+
+            return true
         }
     }
 }
