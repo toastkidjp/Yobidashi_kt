@@ -9,8 +9,11 @@
 package jp.toastkid.web.view
 
 import android.Manifest
+import android.app.Activity
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.webkit.ValueCallback
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -83,6 +86,7 @@ import jp.toastkid.web.view.refresh.SwipeRefreshNestedScrollConnection
 import jp.toastkid.web.webview.GlobalWebViewPool
 import jp.toastkid.yobidashi.browser.bookmark.model.Bookmark
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicReference
 
 @Composable
 fun WebTabUi(uri: Uri, tabId: String) {
@@ -276,6 +280,44 @@ fun WebTabUi(uri: Uri, tabId: String) {
             })
         )
     })
+
+    val callbackReference = AtomicReference<ValueCallback<Array<Uri>>?>(null)
+
+    val fileChooserLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data
+        val uris = when {
+            result.resultCode == Activity.RESULT_OK && data?.clipData != null -> {
+                val count = data.clipData!!.itemCount
+                Array(count) { i -> data.clipData!!.getItemAt(i).uri }
+            }
+            result.resultCode == Activity.RESULT_OK && data?.data != null -> {
+                arrayOf(data.data!!)
+            }
+            else -> null
+        }
+        callbackReference.get()?.onReceiveValue(uris)
+        callbackReference.set(null)
+    }
+
+    LaunchedEffect(Unit) {
+        browserViewModel.fileChooserEventFlow()
+            .collect { event ->
+                val (filePathCallback, fileChooserParams) = event
+                callbackReference.get()?.onReceiveValue(null)
+                callbackReference.set(filePathCallback)
+
+                val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                    type = "*/*"
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                }
+
+                try {
+                    fileChooserLauncher.launch(intent)
+                } catch (e: Exception) {
+                    callbackReference.set(null)
+                }
+            }
+    }
 }
 
 @Composable
