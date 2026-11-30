@@ -65,6 +65,8 @@ class WebViewClientFactory(
      */
     operator fun invoke(): WebViewClient = object : WebViewClient() {
 
+        private val contextMenuAttachmentScript = ContextMenuAttachment().invoke()
+
         private var lastStartedMs = false
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
@@ -99,7 +101,7 @@ class WebViewClientFactory(
                 view.evaluateJavascript(ScrollEventHandlerAttachment.script()) { }
             }
 
-            view.evaluateJavascript(ContextMenuAttachment().invoke(), null)
+            view.evaluateJavascript(contextMenuAttachmentScript, null)
 
             if (!lastStartedMs) {
                 return
