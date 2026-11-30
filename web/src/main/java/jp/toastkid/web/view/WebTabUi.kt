@@ -9,11 +9,8 @@
 package jp.toastkid.web.view
 
 import android.Manifest
-import android.app.Activity
-import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.webkit.ValueCallback
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -76,6 +73,7 @@ import jp.toastkid.web.WebViewContainer
 import jp.toastkid.web.bookmark.BookmarkInsertion
 import jp.toastkid.web.rss.extractor.RssUrlFinder
 import jp.toastkid.web.shortcut.ShortcutUseCase
+import jp.toastkid.web.usecase.FileUploadEventUseCase
 import jp.toastkid.web.usecase.PrintCurrentPageUseCase
 import jp.toastkid.web.user_agent.UserAgentDropdown
 import jp.toastkid.web.view.component.SeekControl
@@ -86,7 +84,6 @@ import jp.toastkid.web.view.refresh.SwipeRefreshNestedScrollConnection
 import jp.toastkid.web.webview.GlobalWebViewPool
 import jp.toastkid.yobidashi.browser.bookmark.model.Bookmark
 import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicReference
 
 @Composable
 fun WebTabUi(uri: Uri, tabId: String) {
@@ -149,7 +146,7 @@ fun WebTabUi(uri: Uri, tabId: String) {
                 )
         )
 
-        if (browserViewModel.isBackwardSeekTarget(webViewContainer.currentUrl())) {
+        if (browserViewModel.isBackwardSeekTarget() {
             SeekControl(
                 modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp).padding(bottom = 80.dp),
                 onSeek = webViewContainer::seek
@@ -281,40 +278,25 @@ fun WebTabUi(uri: Uri, tabId: String) {
         )
     })
 
-    val callbackReference = AtomicReference<ValueCallback<Array<Uri>>?>(null)
+    val fileUploadEventUseCase = remember { FileUploadEventUseCase() }
 
     val fileChooserLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
-        val uris = when {
-            result.resultCode == Activity.RESULT_OK && data?.clipData != null -> {
-                val count = data.clipData!!.itemCount
-                Array(count) { i -> data.clipData!!.getItemAt(i).uri }
-            }
-            result.resultCode == Activity.RESULT_OK && data?.data != null -> {
-                arrayOf(data.data!!)
-            }
-            else -> null
-        }
-        callbackReference.get()?.onReceiveValue(uris)
-        callbackReference.set(null)
+
+        fileUploadEventUseCase.setResult(data, result.resultCode)
     }
 
     LaunchedEffect(Unit) {
         browserViewModel.fileChooserEventFlow()
             .collect { event ->
                 val (filePathCallback, fileChooserParams) = event
-                callbackReference.get()?.onReceiveValue(null)
-                callbackReference.set(filePathCallback)
+                fileUploadEventUseCase.setCallback(filePathCallback)
 
-                val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
-                    type = "*/*"
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                }
-
+                val intent = fileUploadEventUseCase.makeIntent(fileChooserParams)
                 try {
                     fileChooserLauncher.launch(intent)
                 } catch (e: Exception) {
-                    callbackReference.set(null)
+                    fileUploadEventUseCase.clearReference()
                 }
             }
     }
