@@ -281,9 +281,7 @@ fun WebTabUi(uri: Uri, tabId: String) {
     val fileUploadEventUseCase = remember { FileUploadEventUseCase() }
 
     val fileChooserLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val data = result.data
-
-        fileUploadEventUseCase.setResult(data, result.resultCode)
+        fileUploadEventUseCase.setResult(result.data, result.resultCode)
     }
 
     LaunchedEffect(Unit) {
