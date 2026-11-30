@@ -39,6 +39,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -146,7 +147,7 @@ fun WebTabUi(uri: Uri, tabId: String) {
                 )
         )
 
-        if (browserViewModel.isBackwardSeekTarget().value) {
+        if (browserViewModel.isBackwardSeekTarget().collectAsState().value) {
             SeekControl(
                 modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp).padding(bottom = 80.dp),
                 onSeek = webViewContainer::seek
