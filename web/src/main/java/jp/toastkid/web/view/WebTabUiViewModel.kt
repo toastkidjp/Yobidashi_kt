@@ -15,7 +15,9 @@ import jp.toastkid.lib.ContentViewModel
 import jp.toastkid.web.video.seek.SeekScriptFactory
 import jp.toastkid.web.view.file.FileChooserEvent
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -57,6 +59,8 @@ class WebTabUiViewModel(
     fun url() = _url.value
 
     fun nextUrl(nextUrl: String?) {
+        backwardSeekTarget.value = seekScriptFactory.isTarget(nextUrl)
+
         if (nextUrl.isNullOrBlank()) {
             return
         }
@@ -168,8 +172,9 @@ class WebTabUiViewModel(
         refreshing.value = false
     }
 
-    fun isBackwardSeekTarget(urlString: String?) =
-        seekScriptFactory.isTarget(urlString)
+    private val backwardSeekTarget = MutableStateFlow(false)
+
+    fun isBackwardSeekTarget(): StateFlow<Boolean> = backwardSeekTarget
 
     private val fileChooserEventFlow = MutableSharedFlow<FileChooserEvent>(extraBufferCapacity = 1)
 
