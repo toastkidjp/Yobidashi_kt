@@ -53,12 +53,11 @@ subprojects {
     }
 
     afterEvaluate {
-        if (extensions.findByName("android") is com.android.build.api.dsl.CommonExtension<*, *, *, *, *, *>) {
-            android {
-                compileSdk {
-                    version = release(37) {
-                        minorApiLevel = 2
-                    }
+        val ext = extensions.findByName("android")
+        if (ext is CommonExtension) {
+            ext.compileSdk {
+                version = release(37) {
+                    minorApiLevel = 2
                 }
             }
         }
