@@ -8,6 +8,7 @@
 
 package jp.toastkid.markdown.presentation
 
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -52,7 +53,24 @@ class TextLineViewModel(private val linkBehaviorService: LinkBehaviorService) {
             .getStringAnnotations(tag = "URL", start = it, end = it)
             .firstOrNull() ?: return
 
-        linkBehaviorService.invoke(stringRange.item, true)
+        setLongTapParameters(annotatedString.value.text, stringRange.item)
+    }
+
+
+    private val _longTapActionParameters = mutableStateOf(EMPTY_LONG_TAP_ACTION_PARAMETERS)
+
+    val longTapActionParameters: State<Triple<String?, String?, String?>> = _longTapActionParameters
+
+    fun setLongTapParameters(title: String?, anchor: String?) {
+        _longTapActionParameters.value = Triple(title, anchor, null)
+    }
+
+    fun isOpenLongTapDialog() = longTapActionParameters.value !== EMPTY_LONG_TAP_ACTION_PARAMETERS
+
+    fun clearLongTapParameters() {
+        _longTapActionParameters.value = EMPTY_LONG_TAP_ACTION_PARAMETERS
     }
 
 }
+
+private val EMPTY_LONG_TAP_ACTION_PARAMETERS = Triple<String?, String?, String?>(null, null, null)
