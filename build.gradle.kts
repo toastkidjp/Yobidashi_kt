@@ -52,6 +52,18 @@ subprojects {
         }
     }
 
+    afterEvaluate {
+        if (extensions.findByName("android") is com.android.build.api.dsl.CommonExtension<*, *, *, *, *, *>) {
+            android {
+                compileSdk {
+                    version = release(37) {
+                        minorApiLevel = 2
+                    }
+                }
+            }
+        }
+    }
+
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
         compilerOptions {
             freeCompilerArgs.add("-Xannotation-default-target=param-property")
