@@ -67,6 +67,7 @@ import jp.toastkid.lib.clip.Clipboard
 import jp.toastkid.lib.model.OptionMenu
 import jp.toastkid.lib.preference.PreferenceApplier
 import jp.toastkid.navigation.Screen
+import jp.toastkid.ui.dialog.AnchorLongTapDialog
 import jp.toastkid.ui.image.EfficientImage
 import jp.toastkid.web.FaviconApplier
 import jp.toastkid.web.R
@@ -78,7 +79,6 @@ import jp.toastkid.web.usecase.FileUploadEventUseCase
 import jp.toastkid.web.usecase.PrintCurrentPageUseCase
 import jp.toastkid.web.user_agent.UserAgentDropdown
 import jp.toastkid.web.view.component.SeekControl
-import jp.toastkid.web.view.dialog.AnchorLongTapDialog
 import jp.toastkid.web.view.dialog.PageInformationDialog
 import jp.toastkid.web.view.reader.ReaderModeUi
 import jp.toastkid.web.view.refresh.SwipeRefreshNestedScrollConnection
