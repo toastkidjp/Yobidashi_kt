@@ -12,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import jp.toastkid.lib.ContentViewModel
 import jp.toastkid.markdown.domain.service.LinkBehaviorService
+import jp.toastkid.ui.dialog.AnchorLongTapDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicReference
@@ -63,6 +65,19 @@ fun TextLineView(text: String, textStyle: TextStyle, modifier: Modifier) {
             )
         }
     )
+
+    if (viewModel.isOpenLongTapDialog()) {
+        DisableSelection {
+            val value = viewModel.longTapActionParameters.value
+
+            AnchorLongTapDialog(
+                value.first,
+                value.second,
+                value.third,
+                viewModel::clearLongTapParameters
+            )
+        }
+    }
 
     LaunchedEffect(text) {
         withContext(Dispatchers.IO) {
