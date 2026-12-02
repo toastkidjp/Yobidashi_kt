@@ -1,5 +1,6 @@
 repositories {
     gradlePluginPortal()
+    mavenCentral()
     google()
 }
 plugins {
