@@ -7,9 +7,3 @@
  */
 package jp.toastkid.web.view.dialog
 
-private fun makeTitleText(title: String?, anchor: String?, imageUrl: String?) =
-    when {
-        !title.isNullOrBlank() -> title
-        !anchor.isNullOrBlank() -> "Link to: $anchor"
-        else -> "Image: $imageUrl"
-    }
