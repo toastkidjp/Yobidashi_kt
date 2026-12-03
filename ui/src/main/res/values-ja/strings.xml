@@ -16,5 +16,6 @@
     <string name="row_dialog_download">画像をダウンロード</string>
     <string name="row_dialog_copy">リンク先のURLをコピー</string>
     <string name="row_dialog_copy_text">テキストをコピー</string>
+    <string name="row_dialog_copy_markdown_hyperlink">Markdown のリンクをコピー</string>
     <string name="message_cannot_downloading_image">このファイルはダウンロードできません。</string>
 </resources>
