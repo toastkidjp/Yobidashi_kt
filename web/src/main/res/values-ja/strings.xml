@@ -58,14 +58,6 @@
     <string name="title_menu_reload">リロード</string>
     <string name="title_load_home">ホームページを開く</string>
 
-    <string name="row_dialog_open_new">新しいタブで開く</string>
-    <string name="row_dialog_open_background">バックグラウンドで開く</string>
-    <string name="row_dialog_image_search">この画像で検索</string>
-    <string name="row_dialog_preview">ちょっと見る</string>
-    <string name="row_dialog_download">画像をダウンロード</string>
-    <string name="row_dialog_copy">リンク先のURLをコピー</string>
-    <string name="row_dialog_copy_text">テキストをコピー</string>
-    <string name="message_cannot_downloading_image">このファイルはダウンロードできません。</string>
     <string name="title_icon">アイコン</string>
     <string name="title_instant_barcode">インスタントバーコード作成</string>
     <string name="generate">生成</string>
