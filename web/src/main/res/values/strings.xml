@@ -57,14 +57,6 @@
     <string name="title_menu_reload">Reload</string>
     <string name="title_load_home">Load home page</string>
 
-    <string name="row_dialog_open_new">Open new tab</string>
-    <string name="row_dialog_open_background">Open background tab</string>
-    <string name="row_dialog_image_search">Image search</string>
-    <string name="row_dialog_preview">Preview</string>
-    <string name="row_dialog_download">Download this image file</string>
-    <string name="row_dialog_copy">Copy URL</string>
-    <string name="row_dialog_copy_text">Copy Text</string>
-    <string name="message_cannot_downloading_image">This file cannot download...</string>
     <string name="title_icon">icon</string>
     <string name="title_instant_barcode">Generate barcode</string>
     <string name="generate">Generate</string>
