@@ -137,7 +137,7 @@ fun AnchorLongTapDialog(
                                 }
                             }
 
-                            if (title != null && title.isNotBlank()) {
+                            if (!title.isNullOrBlank()) {
                                 SingleLineText(R.string.row_dialog_copy_text) {
                                     Clipboard.clip(context, title)
                                     close()
