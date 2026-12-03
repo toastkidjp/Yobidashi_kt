@@ -168,6 +168,6 @@ fun AnchorLongTapDialog(
 private fun makeTitleText(title: String?, anchor: String?, imageUrl: String?) =
     when {
         !title.isNullOrBlank() -> title
-        anchor != null && anchor.isNotBlank() -> "Link to: $anchor"
+        !anchor.isNullOrBlank() -> "Link to: $anchor"
         else -> "Image: $imageUrl"
     }
