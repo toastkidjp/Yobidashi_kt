@@ -143,6 +143,13 @@ fun AnchorLongTapDialog(
                                     close()
                                 }
                             }
+
+                            if (!title.isNullOrBlank() && clipLink != null) {
+                                SingleLineText(R.string.row_dialog_copy_markdown_hyperlink) {
+                                    Clipboard.clip(context, "[$title]($clipLink)")
+                                    close()
+                                }
+                            }
                         }
                     }
                     Row(
