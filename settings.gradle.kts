@@ -47,7 +47,7 @@ dependencyResolutionManagement {
             library("lifecycleViewModelCompose", "androidx.lifecycle", "lifecycle-viewmodel-compose").versionRef("lifecycle")
             library("lifecycleViewModelKtx", "androidx.lifecycle", "lifecycle-viewmodel-ktx").versionRef("lifecycle")
             library("webkit", "androidx.webkit", "webkit").version("1.15.0")
-            library("navigationCompose", "androidx.navigation3", "navigation3-ui").version("1.1.0")
+            library("navigationCompose", "androidx.navigation3", "navigation3-ui").version("1.2.2")
         }
 
         create("testLibraries") {
