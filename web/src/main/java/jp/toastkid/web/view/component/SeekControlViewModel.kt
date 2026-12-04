@@ -75,7 +75,7 @@ class SeekControlViewModel {
         PresetSeekTarget.fromText("11:17"),
             PresetSeekTarget.fromText("13:17"),
             PresetSeekTarget.fromText("15:20"),
-            PresetSeekTarget.fromText("15:45")
+            PresetSeekTarget.fromText("15:49")
     )
 
     fun presetSeekTargets() = presetSeekTargets
