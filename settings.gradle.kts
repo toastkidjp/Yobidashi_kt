@@ -18,7 +18,7 @@ dependencyResolutionManagement {
             version("kover", "0.9.11")
             version("kotlin", "2.4.0")
             version("kotlinCompilerExtension", "1.5.15")
-            version("room", "2.8.4")
+            version("room", "2.8.5")
             version("cameraX", "1.7.0")
             version("compose", "1.12.2")
             version("coilCompose", "3.4.0")
