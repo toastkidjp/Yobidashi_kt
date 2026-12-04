@@ -26,7 +26,7 @@ android {
     defaultConfig {
         applicationId = "jp.toastkid.yobidashi"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 37
 
         versionCode = Version.code
         versionName = Version.name
