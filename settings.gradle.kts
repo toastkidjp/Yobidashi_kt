@@ -22,7 +22,7 @@ dependencyResolutionManagement {
             version("cameraX", "1.7.0")
             version("compose", "1.13.0")
             version("coilCompose", "3.4.0")
-            version("coroutines", "1.10.2")
+            version("coroutines", "1.11.0")
             version("lifecycle", "2.10.0")
             version("navigation", "2.9.7")
             plugin("composeCompiler", "org.jetbrains.kotlin.plugin.compose").versionRef("kotlin")
