@@ -23,7 +23,7 @@ dependencyResolutionManagement {
             version("compose", "1.13.0")
             version("coilCompose", "3.4.0")
             version("coroutines", "1.11.0")
-            version("lifecycle", "2.10.0")
+            version("lifecycle", "2.11.1")
             version("navigation", "2.9.7")
             plugin("composeCompiler", "org.jetbrains.kotlin.plugin.compose").versionRef("kotlin")
             library("coroutines", "org.jetbrains.kotlinx", "kotlinx-coroutines-android").versionRef("coroutines")
