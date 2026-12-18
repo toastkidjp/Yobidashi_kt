@@ -149,7 +149,8 @@ fun WebTabUi(uri: Uri, tabId: String) {
 
         if (browserViewModel.isBackwardSeekTarget().collectAsState().value) {
             SeekControl(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp).padding(bottom = 80.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp)
+                    .padding(bottom = if (contentViewModel.showQuickMemo()) 260.dp else 80.dp),
                 onSeek = webViewContainer::seek
             )
         }
