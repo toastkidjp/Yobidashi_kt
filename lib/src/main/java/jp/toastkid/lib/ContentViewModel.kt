@@ -187,6 +187,14 @@ class ContentViewModel : ViewModel() {
         showMusicListUi.value = showMusicListUi.value.not()
     }
 
+    private val showQuickMemo = mutableStateOf(false)
+
+    fun showQuickMemo() = showQuickMemo.value
+
+    fun switchQuickMemo() {
+        showQuickMemo.value = showQuickMemo.value.not()
+    }
+
     private val floatingPreviewUrl = mutableStateOf<String?>(null)
 
     fun floatingPreviewUri() = floatingPreviewUrl.value
