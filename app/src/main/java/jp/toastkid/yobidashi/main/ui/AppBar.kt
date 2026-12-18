@@ -14,7 +14,6 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
@@ -24,6 +23,7 @@ import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.layout.Arrangement.Absolute.Center
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import jp.toastkid.editor.view.quick.QuickMemoView
 import jp.toastkid.lib.ContentViewModel
 import jp.toastkid.lib.model.OptionMenu
 import jp.toastkid.lib.network.NetworkChecker
@@ -66,7 +67,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AppBar() {
     val activity = LocalActivity.current as? ComponentActivity ?: return
@@ -143,65 +143,73 @@ internal fun AppBar() {
         bottomAppBarOffsetY.snapTo(-contentViewModel.bottomBarOffsetHeightPx.floatValue)
     }
 
-    BottomAppBar(
-        containerColor = MaterialTheme.colorScheme.primary,
-        tonalElevation = 4.dp,
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-        modifier = Modifier
-            .height(bottomAppBarHeight)
-            .offset {
-                IntOffset(
-                    x = 0,
-                    y = bottomAppBarOffsetY.value.roundToInt()
-                )
-            }
-    ) {
-        Box(
+    Column {
+        if (contentViewModel.showQuickMemo()) {
+            QuickMemoView(
+                Modifier.height(height = 180.dp)
+            )
+        }
+
+        BottomAppBar(
+            containerColor = MaterialTheme.colorScheme.primary,
+            tonalElevation = 4.dp,
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
             modifier = Modifier
-                .weight(1f)
-                .anchoredDraggable(
-                    state = horizontalSwipeableState,
-                    orientation = Orientation.Horizontal,
-                    reverseDirection = false,
-                    flingBehavior = AnchoredDraggableDefaults.flingBehavior(
-                        swipeableState,
-                        positionalThreshold = { widthPx * 0.75f },
-                        animationSpec = spring()
-                    ),
-                )
-                .anchoredDraggable(
-                    state = swipeableState,
-                    orientation = Orientation.Vertical,
-                    reverseDirection = false,
-                    flingBehavior = AnchoredDraggableDefaults.flingBehavior(
-                        swipeableState,
-                        positionalThreshold = { sizePx * 0.5f },
-                        animationSpec = spring()
-                    ),
-                )
+                .height(bottomAppBarHeight)
                 .offset {
                     IntOffset(
-                        horizontalSwipeableState
-                            .requireOffset()
-                            .toInt(),
-                        swipeableState
-                            .requireOffset()
-                            .toInt()
+                        x = 0,
+                        y = bottomAppBarOffsetY.value.roundToInt()
                     )
                 }
         ) {
-            if (contentViewModel.openFindInPageState.value) {
-                FindInPage()
-            } else {
-                contentViewModel.appBarContent.value()
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .anchoredDraggable(
+                        state = horizontalSwipeableState,
+                        orientation = Orientation.Horizontal,
+                        reverseDirection = false,
+                        flingBehavior = AnchoredDraggableDefaults.flingBehavior(
+                            swipeableState,
+                            positionalThreshold = { widthPx * 0.75f },
+                            animationSpec = spring()
+                        ),
+                    )
+                    .anchoredDraggable(
+                        state = swipeableState,
+                        orientation = Orientation.Vertical,
+                        reverseDirection = false,
+                        flingBehavior = AnchoredDraggableDefaults.flingBehavior(
+                            swipeableState,
+                            positionalThreshold = { sizePx * 0.5f },
+                            animationSpec = spring()
+                        ),
+                    )
+                    .offset {
+                        IntOffset(
+                            horizontalSwipeableState
+                                .requireOffset()
+                                .toInt(),
+                            swipeableState
+                                .requireOffset()
+                                .toInt()
+                        )
+                    }
+            ) {
+                if (contentViewModel.openFindInPageState.value) {
+                    FindInPage()
+                } else {
+                    contentViewModel.appBarContent.value()
+                }
             }
-        }
 
-        OverflowMenu(
-            contentViewModel.optionMenus,
-            contentViewModel::switchTabList,
-            activity::finish
-        )
+            OverflowMenu(
+                contentViewModel.optionMenus,
+                contentViewModel::switchTabList,
+                activity::finish
+            )
+        }
     }
 
 }
