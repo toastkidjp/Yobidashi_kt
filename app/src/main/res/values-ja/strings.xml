@@ -188,5 +188,6 @@
     <string name="title_chat">Chat</string>
     <string name="title_world_time">世界の時間</string>
     <string name="title_sensor">センサー</string>
+    <string name="title_quick_memo">クイックメモ</string>
 
 </resources>
