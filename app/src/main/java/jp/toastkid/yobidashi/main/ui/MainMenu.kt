@@ -184,6 +184,9 @@ private fun onClickMainMenuItem(
         Menu.ABOUT_THIS_APP -> {
             navigate(Screen.AboutThisApp)
         }
+        Menu.QUICK_MEMO -> {
+            contentViewModel.switchQuickMemo()
+        }
         Menu.TODO_TASKS_BOARD -> {
             navigate(
                 Screen.TaskBoard
