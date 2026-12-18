@@ -192,5 +192,6 @@
     <string name="title_chat">Chat</string>
     <string name="title_world_time">World time</string>
     <string name="title_sensor">Sensor</string>
+    <string name="title_quick_memo">Quick memo</string>
 
 </resources>
