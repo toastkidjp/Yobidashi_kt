@@ -175,6 +175,12 @@ class WebViewClientFactory(
                 contentViewModel?.hideAppBar()
             }
 
+            val url = browserViewModel?.url()
+            if (url?.startsWith("https://hochi.news") == true
+                && request.url.host?.endsWith("html-load.com") == true) {
+                return super.shouldInterceptRequest(view, request)
+            }
+
             return if (preferenceApplier.adRemove) {
                 adRemover(request.url.toString())
             } else {
