@@ -2,11 +2,14 @@ package jp.toastkid.web.webview
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
+import android.os.Build
 import android.view.ActionMode
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.MotionEvent
+import android.view.View
 import android.webkit.WebView
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
@@ -142,8 +145,9 @@ class CustomWebView(context: Context) : WebView(context) {
     }
 
     override fun startActionMode(callback: ActionMode.Callback?, type: Int): ActionMode? =
-            super.startActionMode(
-                    object : ActionMode.Callback {
+            super.startActionModeForChild(
+                this,
+                    object : ActionMode.Callback2() {
                         override fun onCreateActionMode(mode: ActionMode?, menu: Menu?): Boolean {
                             if (enablePullToRefresh) {
                                 return false
@@ -207,6 +211,25 @@ class CustomWebView(context: Context) : WebView(context) {
 
                         override fun onDestroyActionMode(mode: ActionMode?) {
                             callback?.onDestroyActionMode(mode)
+                        }
+
+                        override fun onGetContentRect(mode: ActionMode?, view: View?, outRect: Rect) {
+                            val selectionRect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                Rect()
+                            } else {
+                                Rect()
+                            }
+
+                            if (selectionRect.isEmpty && view != null) {
+                                outRect.set(
+                                    view.width / 4,
+                                    view.height / 3,
+                                    view.width * 3 / 4,
+                                    view.height / 2
+                                )
+                            } else {
+                                outRect.set(selectionRect)
+                            }
                         }
                     },
                     type
