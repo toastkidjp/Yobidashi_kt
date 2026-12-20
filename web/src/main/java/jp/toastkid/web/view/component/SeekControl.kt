@@ -167,7 +167,7 @@ fun SeekControl(
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(viewModel) {
         viewModel.setCurrentTime()
     }
 }
