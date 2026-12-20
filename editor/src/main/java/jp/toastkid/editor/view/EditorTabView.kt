@@ -18,22 +18,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,7 +44,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -62,6 +55,7 @@ import jp.toastkid.editor.load.LoadFromStorageDialogUi
 import jp.toastkid.editor.load.StorageFilesFinder
 import jp.toastkid.editor.usecase.FileActionUseCase
 import jp.toastkid.editor.view.component.Editor
+import jp.toastkid.editor.view.component.EditorMenuItem
 import jp.toastkid.lib.ContentViewModel
 import jp.toastkid.lib.intent.GetContentIntentFactory
 import jp.toastkid.lib.intent.ShareIntentFactory
@@ -356,36 +350,4 @@ private fun ContentLength(contentLengthProvider: () -> Int, modifier: Modifier) 
         maxLines = 2,
         modifier = modifier
     )
-}
-
-@Composable
-fun EditorMenuItem(
-    labelId: Int,
-    iconId: Int,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .width(60.dp)
-            .fillMaxHeight()
-            .clickable(onClick = onClick)
-            .fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            painter = painterResource(id = iconId),
-            contentDescription = stringResource(id = labelId),
-            tint = MaterialTheme.colorScheme.onPrimary
-        )
-        Spacer(Modifier.requiredWidth(8.dp))
-        Text(
-            text = stringResource(id = labelId),
-            color = MaterialTheme.colorScheme.onPrimary,
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center,
-            softWrap = false,
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
 }
