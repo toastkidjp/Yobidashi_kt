@@ -17,9 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import jp.toastkid.editor.R
-import jp.toastkid.editor.view.EditorMenuItem
 import jp.toastkid.editor.view.EditorTabViewModel
 import jp.toastkid.editor.view.component.Editor
+import jp.toastkid.editor.view.component.EditorMenuItem
 import jp.toastkid.lib.ContentViewModel
 import jp.toastkid.lib.clip.Clipboard
 import jp.toastkid.lib.intent.ShareIntentFactory
