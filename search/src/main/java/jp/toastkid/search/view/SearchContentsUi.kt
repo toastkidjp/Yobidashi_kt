@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -280,7 +279,7 @@ internal fun SearchContentsUi(
 @Composable
 private fun UrlCard(currentTitle: String?, currentUrl: String, setInput: (String) -> Unit) {
     val context = LocalContext.current
-    val resources = LocalResources.current
+    val resources = context.resources
 
     Surface(
         shadowElevation = 4.dp,
