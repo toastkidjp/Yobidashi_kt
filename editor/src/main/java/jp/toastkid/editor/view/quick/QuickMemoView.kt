@@ -3,9 +3,10 @@ package jp.toastkid.editor.view.quick
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.visible
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import jp.toastkid.editor.R
 import jp.toastkid.editor.view.EditorTabViewModel
@@ -25,6 +27,7 @@ import jp.toastkid.lib.clip.Clipboard
 import jp.toastkid.lib.intent.ShareIntentFactory
 import jp.toastkid.lib.preference.PreferenceApplier
 import jp.toastkid.ui.dialog.DestructiveChangeConfirmDialog
+import kotlinx.coroutines.delay
 import java.io.File
 
 @Composable
@@ -37,12 +40,12 @@ fun QuickMemoView(modifier: Modifier = Modifier) {
         shadowElevation = 4.dp,
         modifier = modifier
     ) {
-        Column {
-            Editor(viewModel, modifier.weight(1f))
+        Box {
+            Editor(viewModel, modifier)
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.height(40.dp)
+                modifier = Modifier.height(40.dp).align(Alignment.BottomCenter).visible(viewModel.isMenuVisible().collectAsStateWithLifecycle().value)
             ) {
                 EditorMenuItem(jp.toastkid.lib.R.string.clip, jp.toastkid.lib.R.drawable.ic_clip, {
                     Clipboard.clip(context, viewModel.content().text.toString())
@@ -56,6 +59,12 @@ fun QuickMemoView(modifier: Modifier = Modifier) {
 
                 EditorMenuItem(jp.toastkid.lib.R.string.close, jp.toastkid.lib.R.drawable.ic_close, {
                     contentViewModel.switchQuickMemo()
+                })
+            }
+
+            if (viewModel.isMenuVisible().collectAsStateWithLifecycle().value.not()) {
+                EditorMenuItem(jp.toastkid.lib.R.string.title_option_menu, jp.toastkid.lib.R.drawable.ic_option_menu, {
+                    viewModel.showMenu()
                 })
             }
         }
@@ -81,6 +90,11 @@ fun QuickMemoView(modifier: Modifier = Modifier) {
             val text = input.bufferedReader().use { it.readText() }
             viewModel.content().setTextAndPlaceCursorAtEnd(text)
         }
+    }
+
+    LaunchedEffect(viewModel.isMenuVisible().collectAsStateWithLifecycle().value) {
+        delay(4000L)
+        viewModel.hideMenu()
     }
 
     DisposableEffect(Unit) {
