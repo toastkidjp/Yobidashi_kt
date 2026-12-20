@@ -33,6 +33,8 @@ import jp.toastkid.editor.view.style.TextEditorOutputTransformation
 import jp.toastkid.lib.preference.PreferenceApplier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.max
@@ -402,5 +404,16 @@ class EditorTabViewModel {
         return list
     }
 
+    private val menuVisibility = MutableStateFlow(true)
+
+    fun isMenuVisible(): StateFlow<Boolean> = menuVisibility
+
+    fun showMenu() {
+        menuVisibility.value = true
+    }
+
+    fun hideMenu() {
+        menuVisibility.value = false
+    }
 
 }
