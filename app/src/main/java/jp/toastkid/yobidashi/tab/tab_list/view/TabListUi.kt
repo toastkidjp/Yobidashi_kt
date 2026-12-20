@@ -82,6 +82,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import jp.toastkid.lib.ContentViewModel
 import jp.toastkid.lib.input.Inputs
 import jp.toastkid.lib.preference.PreferenceApplier
+import jp.toastkid.navigation.Screen
 import jp.toastkid.ui.image.EfficientImage
 import jp.toastkid.web.FaviconApplier
 import jp.toastkid.web.webview.GlobalWebViewPool
@@ -213,6 +214,18 @@ internal fun TabListUi(tabAdapter: TabAdapter, modifier: Modifier = Modifier) {
                         contentViewModel.openEditorTab()
                         closeOnly(coroutineScope, contentViewModel)
                     }
+
+                    TabActionFab(
+                        jp.toastkid.lib.R.drawable.ic_bookmark,
+                        jp.toastkid.web.R.string.title_bookmark,
+                        tint,
+                        backgroundColor,
+                        Modifier.padding(4.dp)
+                    ) {
+                        contentViewModel.nextRoute(Screen.WebBookmark)
+                        closeOnly(coroutineScope, contentViewModel)
+                    }
+
                     TabActionFab(
                         R.drawable.ic_pdf,
                         R.string.title_open_pdf,
