@@ -103,9 +103,14 @@ sealed interface Screen {
     object FavoriteSearch : Screen
 
     @kotlinx.serialization.Serializable
-    data class Settings(val index: Int) : Screen
+    data class Settings(val index: Int) : Screen {
+        override val disableSkipHorizontalSwipeEvent: Boolean
+            get() = true
+    }
 
     val isTab: Boolean get() = false
+
+    val disableSkipHorizontalSwipeEvent: Boolean get() = false
 
     companion object {
 
