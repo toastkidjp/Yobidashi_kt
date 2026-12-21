@@ -143,7 +143,15 @@ internal fun AppBar() {
         bottomAppBarOffsetY.snapTo(-contentViewModel.bottomBarOffsetHeightPx.floatValue)
     }
 
-    Column {
+    Column(
+        modifier = Modifier
+            .offset {
+                IntOffset(
+                    x = 0,
+                    y = bottomAppBarOffsetY.value.roundToInt()
+                )
+            }
+    ) {
         if (contentViewModel.showQuickMemo()) {
             QuickMemoView(
                 Modifier.height(height = 180.dp)
@@ -156,12 +164,6 @@ internal fun AppBar() {
             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
             modifier = Modifier
                 .height(bottomAppBarHeight)
-                .offset {
-                    IntOffset(
-                        x = 0,
-                        y = bottomAppBarOffsetY.value.roundToInt()
-                    )
-                }
         ) {
             Box(
                 modifier = Modifier
