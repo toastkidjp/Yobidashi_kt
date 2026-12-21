@@ -574,4 +574,7 @@ class ContentViewModel : ViewModel() {
         navigationStack.add(screen)
     }
 
+    fun shouldSkipAppBarSwipeEvent() =
+        navigationStack.isNotEmpty() && navigationStack.last().disableSkipHorizontalSwipeEvent
+
 }
