@@ -65,7 +65,7 @@ fun QuickMemoView(modifier: Modifier = Modifier) {
             if (viewModel.isMenuVisible().collectAsStateWithLifecycle().value.not()) {
                 EditorMenuItem(jp.toastkid.lib.R.string.title_option_menu, jp.toastkid.lib.R.drawable.ic_option_menu, {
                     viewModel.showMenu()
-                })
+                }, modifier = Modifier.align(Alignment.BottomEnd))
             }
         }
     }
