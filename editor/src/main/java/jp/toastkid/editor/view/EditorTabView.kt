@@ -264,9 +264,9 @@ private fun AppBarContent(
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
     ) {
-        EditorMenuItem(jp.toastkid.lib.R.string.load, R.drawable.ic_load) {
+        EditorMenuItem(jp.toastkid.lib.R.string.load, R.drawable.ic_load, {
             loadAs.launch(GetContentIntentFactory()("text/plain"))
-        }
+        })
 
         EditorMenuItem(
             jp.toastkid.lib.R.string.save,
