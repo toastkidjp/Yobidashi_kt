@@ -240,18 +240,23 @@ fun BookmarkListUi() {
             contentViewModel
                 .receiveEvent(StateScrollerFactory().invoke(listState))
         }
-        contentViewModel.event.collect {
-            if (it is ShareEvent) {
-                val items = withContext(Dispatchers.IO) {
-                    bookmarkRepository.all()
-                }
-                val html = withContext(Dispatchers.IO) {
-                    Exporter(items).invoke()
-                }
+    })
 
-                activityContext.startActivity(
-                    ShareIntentFactory()(html, EXPORT_FILE_NAME)
-                )
+    LaunchedEffect(key1 = lifecycleOwner, block = {
+        withContext(Dispatchers.Default) {
+            contentViewModel.event.collect {
+                if (it is ShareEvent) {
+                    val items = withContext(Dispatchers.IO) {
+                        bookmarkRepository.all()
+                    }
+                    val html = withContext(Dispatchers.IO) {
+                        Exporter(items).invoke()
+                    }
+
+                    activityContext.startActivity(
+                        ShareIntentFactory()(html, EXPORT_FILE_NAME)
+                    )
+                }
             }
         }
     })
