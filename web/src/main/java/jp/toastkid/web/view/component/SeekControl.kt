@@ -148,6 +148,12 @@ fun SeekControl(
                         )
                     }
 
+                    Text(
+                        "Relative seek menu",
+                        fontSize = 18.sp,
+                        modifier = Modifier.padding(8.dp)
+                    )
+
                     viewModel.relativeSeekEvents().forEach {
                         DropdownMenuItem(
                             {
