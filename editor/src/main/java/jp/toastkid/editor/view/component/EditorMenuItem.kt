@@ -24,10 +24,11 @@ import androidx.compose.ui.unit.sp
 fun EditorMenuItem(
     labelId: Int,
     iconId: Int,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .width(60.dp)
             .fillMaxHeight()
             .clickable(onClick = onClick)
