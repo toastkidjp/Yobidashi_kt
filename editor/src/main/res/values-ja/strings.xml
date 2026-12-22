@@ -39,5 +39,6 @@
     <string name="title_context_editor_task_list">タスクリスト</string>
     <string name="context_editor_translate">Translate</string>
     <string name="title_context_editor_select_to_end">ここから下を選択</string>
+    <string name="label_height_menu_quick_memo">高さ変更</string>
 
 </resources>
