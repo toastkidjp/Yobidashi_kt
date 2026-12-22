@@ -430,4 +430,8 @@ class EditorTabViewModel {
         height.value = newHeight
     }
 
+    private val presetHeights = arrayOf(60, 100, 120, 160, 200, 240)
+
+    fun presetHeights() = presetHeights
+
 }
