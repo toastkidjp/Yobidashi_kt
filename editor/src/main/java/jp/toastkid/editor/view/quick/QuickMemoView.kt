@@ -32,6 +32,7 @@ import jp.toastkid.lib.preference.PreferenceApplier
 import jp.toastkid.ui.dialog.DestructiveChangeConfirmDialog
 import kotlinx.coroutines.delay
 import java.io.File
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun QuickMemoView(modifier: Modifier = Modifier) {
@@ -117,7 +118,7 @@ fun QuickMemoView(modifier: Modifier = Modifier) {
     }
 
     LaunchedEffect(viewModel.isMenuVisible().collectAsStateWithLifecycle().value) {
-        delay(4000L)
+        delay(4000L.milliseconds)
         viewModel.hideMenu()
     }
 
