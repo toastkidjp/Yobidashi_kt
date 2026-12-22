@@ -64,7 +64,7 @@ fun QuickMemoView(modifier: Modifier = Modifier) {
                 EditorMenuItem(jp.toastkid.lib.R.string.clear_all, jp.toastkid.lib.R.drawable.ic_clear_form, viewModel::openConfirmDialog)
 
                 Box {
-                    EditorMenuItem(R.string.label_height_menu_quick_memo, jp.toastkid.lib.R.drawable.ic_tab, viewModel::openHeightChooser)
+                    EditorMenuItem(R.string.label_height_menu_quick_memo, R.drawable.ic_height, viewModel::openHeightChooser)
 
                     DropdownMenu(viewModel.isOpenHeightChooser().collectAsStateWithLifecycle().value, viewModel::hideHeightChooser) {
                         arrayOf(60, 100, 120, 160, 200, 240).forEach {
