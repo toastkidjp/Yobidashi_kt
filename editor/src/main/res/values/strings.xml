@@ -40,5 +40,6 @@
     <string name="title_context_editor_insert_thousand_separator">Insert thousand separator</string>
     <string name="context_editor_translate">Translate</string>
     <string name="title_context_editor_select_to_end">select from this to end</string>
+    <string name="label_height_menu_quick_memo">Change height</string>
 
 </resources>
