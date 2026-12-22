@@ -97,6 +97,14 @@ class ContextMenuBuilder(
                 viewModel.replaceText(newText)
                 close()
             }
+            item(key = "Switch case", label = "Surround parenthesis") {
+                val selectedText = viewModel.selectedText()
+                val newText = if (selectedText.toCharArray()[0].isUpperCase()) selectedText.lowercase()
+                else selectedText.uppercase()
+
+                viewModel.replaceText(newText)
+                close()
+            }
         }
 
         item(key = "Add quote", label = "Add quote") {
