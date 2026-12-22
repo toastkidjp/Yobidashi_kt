@@ -410,7 +410,7 @@ class EditorTabViewModel {
         menuVisibility.value = false
     }
 
-    private val openHeightChooser = MutableStateFlow(true)
+    private val openHeightChooser = MutableStateFlow(false)
 
     fun isOpenHeightChooser(): StateFlow<Boolean> = openHeightChooser
 
