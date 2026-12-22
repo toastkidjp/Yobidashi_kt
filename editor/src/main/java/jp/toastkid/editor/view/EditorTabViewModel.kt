@@ -318,12 +318,6 @@ class EditorTabViewModel {
         return content.text.substring(start, end)
     }
 
-    fun selectToEnd() {
-        this.content.edit {
-            selection = TextRange(selection.start, content.text.length)
-        }
-    }
-
     suspend fun scrollToTop() {
         this.content.edit {
             selection = TextRange.Zero
@@ -414,6 +408,26 @@ class EditorTabViewModel {
 
     fun hideMenu() {
         menuVisibility.value = false
+    }
+
+    private val openHeightChooser = MutableStateFlow(true)
+
+    fun isOpenHeightChooser(): StateFlow<Boolean> = openHeightChooser
+
+    fun openHeightChooser() {
+        openHeightChooser.value = true
+    }
+
+    fun hideHeightChooser() {
+        openHeightChooser.value = false
+    }
+
+    private val height = MutableStateFlow(160)
+
+    fun height(): StateFlow<Int> = height
+
+    fun setHeight(newHeight: Int) {
+        height.value = newHeight
     }
 
 }
