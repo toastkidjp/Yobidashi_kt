@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.visible
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,14 +41,17 @@ fun QuickMemoView(modifier: Modifier = Modifier) {
 
     Surface(
         shadowElevation = 4.dp,
-        modifier = modifier
+        modifier = modifier.height(viewModel.height().collectAsStateWithLifecycle().value.dp)
     ) {
         Box {
             Editor(viewModel, modifier)
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.height(40.dp).align(Alignment.BottomCenter).visible(viewModel.isMenuVisible().collectAsStateWithLifecycle().value)
+                modifier = Modifier
+                    .height(40.dp)
+                    .align(Alignment.BottomCenter)
+                    .visible(viewModel.isMenuVisible().collectAsStateWithLifecycle().value)
             ) {
                 EditorMenuItem(jp.toastkid.lib.R.string.clip, jp.toastkid.lib.R.drawable.ic_clip, {
                     Clipboard.clip(context, viewModel.content().text.toString())
@@ -56,6 +62,24 @@ fun QuickMemoView(modifier: Modifier = Modifier) {
                 })
 
                 EditorMenuItem(jp.toastkid.lib.R.string.clear_all, jp.toastkid.lib.R.drawable.ic_clear_form, viewModel::openConfirmDialog)
+
+                Box {
+                    EditorMenuItem(R.string.label_height_menu_quick_memo, jp.toastkid.lib.R.drawable.ic_tab, viewModel::openHeightChooser)
+
+                    DropdownMenu(viewModel.isOpenHeightChooser().collectAsStateWithLifecycle().value, viewModel::hideHeightChooser) {
+                        arrayOf(60, 100, 120, 160, 200, 240).forEach {
+                            DropdownMenuItem(
+                                {
+                                    Text("${it}dp")
+                                },
+                                {
+                                    viewModel.setHeight(it)
+                                    viewModel.hideHeightChooser()
+                                }
+                            )
+                        }
+                    }
+                }
 
                 EditorMenuItem(jp.toastkid.lib.R.string.close, jp.toastkid.lib.R.drawable.ic_close, {
                     contentViewModel.switchQuickMemo()
