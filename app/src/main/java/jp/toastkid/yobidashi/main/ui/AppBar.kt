@@ -157,9 +157,7 @@ internal fun AppBar() {
             }
     ) {
         if (contentViewModel.showQuickMemo()) {
-            QuickMemoView(
-                Modifier.height(height = 180.dp)
-            )
+            QuickMemoView()
         }
 
         BottomAppBar(
