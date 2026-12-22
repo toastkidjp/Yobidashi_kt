@@ -456,7 +456,7 @@ enum class SearchCategory(
     YAHOO_JAPAN_FINANCE(
             R.string.yahoo_japan_finance,
             R.drawable.ic_yahoo_japan_finance,
-            "https://info.finance.yahoo.co.jp/search/?query="
+            "https://finance.yahoo.co.jp/search/?query="
     ),
     BUZZFEED(
             R.string.buzzfeed,
