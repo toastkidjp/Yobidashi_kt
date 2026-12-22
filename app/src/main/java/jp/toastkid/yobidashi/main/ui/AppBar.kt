@@ -66,6 +66,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 internal fun AppBar() {
@@ -116,7 +117,7 @@ internal fun AppBar() {
         if (swipeableState.currentValue == "End") {
             contentViewModel.switchTabList()
             CoroutineScope(Dispatchers.IO).launch {
-                delay(400L)
+                delay(400L.milliseconds)
                 swipeableState.snapTo("Start")
             }
         }
