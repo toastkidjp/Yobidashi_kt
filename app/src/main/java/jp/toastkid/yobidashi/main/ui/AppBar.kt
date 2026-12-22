@@ -99,6 +99,10 @@ internal fun AppBar() {
 
     val coroutineScope = rememberCoroutineScope()
     LaunchedEffect(horizontalSwipeableState.currentValue) {
+        if (contentViewModel.shouldSkipAppBarSwipeEvent()) {
+            return@LaunchedEffect
+        }
+
         if (horizontalSwipeableState.currentValue == AnimatedContentTransitionScope.SlideDirection.Start) {
             contentViewModel.previousTab()
         } else if (horizontalSwipeableState.currentValue == AnimatedContentTransitionScope.SlideDirection.End) {
