@@ -39,6 +39,7 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.time.Duration.Companion.milliseconds
 
 class EditorTabViewModel {
 
@@ -132,7 +133,7 @@ class EditorTabViewModel {
 
     fun initialScroll(coroutineScope: CoroutineScope, ms: Long = 500) {
         coroutineScope.launch {
-            delay(ms)
+            delay(ms.milliseconds)
             focusRequester().requestFocus()
         }
     }
