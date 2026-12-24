@@ -30,6 +30,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 @ExperimentalCoroutinesApi
 class DefaultColorInsertionTest {
@@ -64,7 +65,7 @@ class DefaultColorInsertionTest {
     fun testInsert() = runTest {
         defaultColorInsertion.insert(mockk(), Dispatchers.Unconfined)
 
-        delay(1000L)
+        delay(1000L.milliseconds)
 
         coVerify (exactly = 1) { anyConstructed<RepositoryFactory>().savedColorRepository(any()) }
         coVerify (atLeast = 1) { savedColorRepository.add(any()) }
