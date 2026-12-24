@@ -151,7 +151,10 @@ fun WebTabUi(uri: Uri, tabId: String) {
             SeekControl(
                 modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp)
                     .padding(bottom = if (contentViewModel.showQuickMemo()) 260.dp else 80.dp),
-                onSeek = webViewContainer::seek
+                onSeek = webViewContainer::seek,
+                onSetPlaySpeed = {
+                    webViewContainer.setPlaySpeed(it)
+                }
             )
         }
     }
