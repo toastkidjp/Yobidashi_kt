@@ -5,9 +5,6 @@ plugins {
 
 android {
     namespace = "jp.toastkid.navigation"
-    compileSdk {
-        version = release(36)
-    }
 
     defaultConfig {
         minSdk = 24
