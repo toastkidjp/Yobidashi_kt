@@ -116,7 +116,7 @@ fun QuickMemoView(modifier: Modifier = Modifier) {
     }
 
     LaunchedEffect(viewModel.isMenuVisible().collectAsStateWithLifecycle().value) {
-        delay(4000L.milliseconds)
+        delay(5000L.milliseconds)
         viewModel.hideMenu()
     }
 
