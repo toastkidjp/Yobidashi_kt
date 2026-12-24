@@ -34,6 +34,8 @@ import kotlinx.coroutines.delay
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 
+private val FILE_NAME = "quick_memo.txt"
+
 @Composable
 fun QuickMemoView(modifier: Modifier = Modifier) {
     val viewModel = remember { EditorTabViewModel() }
@@ -104,12 +106,12 @@ fun QuickMemoView(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         viewModel.setPreference(PreferenceApplier(context))
 
-        val file = File(context.filesDir, "quick_memo.txt")
+        val file = File(context.filesDir, FILE_NAME)
         if (file.exists().not()) {
             return@LaunchedEffect
         }
 
-        context.openFileInput("quick_memo.txt").use { input ->
+        context.openFileInput(FILE_NAME).use { input ->
             val text = input.bufferedReader().use { it.readText() }
             viewModel.content().setTextAndPlaceCursorAtEnd(text)
         }
@@ -122,7 +124,7 @@ fun QuickMemoView(modifier: Modifier = Modifier) {
 
     DisposableEffect(Unit) {
         onDispose {
-            context.openFileOutput("quick_memo.txt", Context.MODE_PRIVATE).use { output ->
+            context.openFileOutput(FILE_NAME, Context.MODE_PRIVATE).use { output ->
                 output.write(viewModel.content().text.toString().toByteArray())
             }
         }
