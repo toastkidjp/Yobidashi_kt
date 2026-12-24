@@ -32,6 +32,7 @@ import jp.toastkid.lib.R
 @Composable
 fun SeekControl(
     onSeek: (SeekEvent) -> Unit,
+    onSetPlaySpeed: (Double) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val viewModel = remember { SeekControlViewModel() }
@@ -165,6 +166,27 @@ fun SeekControl(
                             },
                             onClick = {
                                 onSeek(it.second)
+                            }
+                        )
+                    }
+
+                    Text(
+                        "Play-speed menu",
+                        fontSize = 18.sp,
+                        modifier = Modifier.padding(8.dp)
+                    )
+
+                    arrayOf(0.75, 1.0, 1.25, 1.5, 1.75, 2.0).forEach {
+                        DropdownMenuItem(
+                            {
+                                Text(
+                                    "${it}x",
+                                    fontSize = 18.sp,
+                                    modifier = Modifier.padding(8.dp)
+                                )
+                            },
+                            onClick = {
+                                onSetPlaySpeed(it)
                             }
                         )
                     }
