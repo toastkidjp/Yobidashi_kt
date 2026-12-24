@@ -187,6 +187,7 @@ fun SeekControl(
                             },
                             onClick = {
                                 onSetPlaySpeed(it)
+                                viewModel.closePresetChooser()
                             }
                         )
                     }
