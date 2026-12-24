@@ -231,7 +231,7 @@ class WebViewContainer(
         currentView()?.pageDown(true)
     }
 
-    fun back() = currentView()?.let {
+    fun back(): Boolean = currentView()?.let {
         return if (it.canGoBack()) {
             it.goBack()
             updateBackButtonState(it.canGoBack())
