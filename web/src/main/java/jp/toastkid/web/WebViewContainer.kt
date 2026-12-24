@@ -37,6 +37,7 @@ import jp.toastkid.web.reader.ReaderModeUseCase
 import jp.toastkid.web.rss.suggestion.RssAddingSuggestion
 import jp.toastkid.web.usecase.HtmlSourceExtractionUseCase
 import jp.toastkid.web.usecase.WebViewReplacementUseCase
+import jp.toastkid.web.video.play.PlaySpeedScriptFactory
 import jp.toastkid.web.video.seek.SeekScriptFactory
 import jp.toastkid.web.view.WebTabUiViewModel
 import jp.toastkid.web.view.component.BackwardSeekEvent
@@ -397,6 +398,15 @@ class WebViewContainer(
         }
 
         return script
+    }
+
+    fun setPlaySpeed(rate: Double) {
+        val webView = currentView() ?: return
+
+        val script = PlaySpeedScriptFactory().make(rate)
+        webView.evaluateJavascript(script) {
+            Timber.d("Set play speed: $it")
+        }
     }
 
 }
