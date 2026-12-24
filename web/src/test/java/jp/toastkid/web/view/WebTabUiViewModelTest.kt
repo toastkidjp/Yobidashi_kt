@@ -174,7 +174,7 @@ class WebTabUiViewModelTest {
 
     @Test
     fun isBackwardSeekTarget() {
-        subject.isBackwardSeekTarget("test")
+        subject.isBackwardSeekTarget()
 
         verify { seekScriptFactory.isTarget(any()) }
     }
