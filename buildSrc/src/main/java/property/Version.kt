@@ -10,7 +10,7 @@ package property
 object Version {
     private const val MAJOR  = 2
     private const val MIDDLE = 1
-    private const val MINOR  = 28
+    private const val MINOR  = 29
 
     init {
         if (MIDDLE >= 100 || MINOR >= 10_000) {
