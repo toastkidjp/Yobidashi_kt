@@ -176,7 +176,10 @@ class WebViewClientFactory(
             }
 
             val url = browserViewModel?.url()
-            if (url?.startsWith("https://hochi.news") == true
+            if ((
+                        url?.startsWith("https://hochi.news") == true
+                                || url?.startsWith("https://toyokeizai.net") == true
+                    )
                 && request.url.host?.endsWith("html-load.com") == true) {
                 return super.shouldInterceptRequest(view, request)
             }
