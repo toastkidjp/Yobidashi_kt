@@ -13,236 +13,112 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
 import android.media.AudioManager
-import android.media.MediaPlayer
-import android.media.PlaybackParams
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.support.v4.media.MediaBrowserCompat
-import android.support.v4.media.session.MediaSessionCompat
-import android.support.v4.media.session.PlaybackStateCompat
-import android.view.KeyEvent
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.media.MediaBrowserServiceCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import jp.toastkid.lib.preference.PreferenceApplier
 import jp.toastkid.media.music.notification.NotificationFactory
 import timber.log.Timber
 
-/**
- * @author toastkidjp
- */
-class MediaPlayerService : MediaBrowserServiceCompat() {
+@UnstableApi
+class MediaPlayerService : MediaSessionService() {
 
-    private lateinit var stateBuilder: PlaybackStateCompat.Builder
-
+    private lateinit var player: ExoPlayer
+    private lateinit var mediaSession: MediaSession
     private lateinit var notificationManager: NotificationManagerCompat
-
-    private lateinit var mediaSession: MediaSessionCompat
-
     private lateinit var preferenceApplier: PreferenceApplier
-
     private lateinit var notificationFactory: NotificationFactory
 
-    private val mediaPlayer = MediaPlayer()
-
     private var audioNoisyReceiver: BroadcastReceiver? = null
-
     private var playbackSpeedReceiver: BroadcastReceiver? = null
 
-    private val callback = object : MediaSessionCompat.Callback() {
-        @PlaybackStateCompat.State
-        private var mediaState: Int = PlaybackStateCompat.STATE_NONE
+    private val audioNoisyFilter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+    private val audioSpeedFilter = IntentFilter(ACTION_CHANGE_SPEED)
 
-        override fun onPlayFromUri(uri: Uri?, extras: Bundle?) {
-            super.onPlayFromUri(uri, extras)
-            registerReceivers()
+    override fun onCreate() {
+        super.onCreate()
 
-            mediaPlayer.reset()
+        preferenceApplier = PreferenceApplier(this)
+        notificationManager = NotificationManagerCompat.from(this)
+        notificationFactory = NotificationFactory(this) { mediaSession }
 
-            if (uri != null) {
-                mediaPlayer.setDataSource(this@MediaPlayerService, uri)
-            }
-            mediaPlayer.isLooping = true
-            mediaPlayer.prepare()
-
-            mediaSession.setMetadata(
-                    MusicFileFinder(contentResolver).invoke().firstOrNull { it.description?.mediaUri == uri }
-            )
-            mediaSession.isActive = true
-
-            mediaPlayer.start()
-            setNewState(PlaybackStateCompat.STATE_PLAYING)
-            startService(Intent(baseContext, MediaPlayerService::class.java))
-            val notification = notificationFactory() ?: return
-
-            /*
-             * ActivityCompat#requestPermissions
-             * here to request the missing permissions, and then overriding
-             * public void onRequestPermissionsResult(int requestCode, String[] permissions,
-             *                                          int[] grantResults)
-             * to handle the case where the user grants the permission. See the documentation
-             * for ActivityCompat#requestPermissions for more details.
-             */
-            if (ActivityCompat.checkSelfPermission(
-                    this@MediaPlayerService,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                return
-            }
-
-            notificationManager.notify(NOTIFICATION_ID, notification)
-            startForegroundServiceWithPlayer()
-        }
-
-        override fun onPlay() {
-            if (mediaSession.controller.metadata == null) {
-                return
-            }
-
-            registerReceivers()
-
-            mediaSession.isActive = true
-            mediaPlayer.start()
-            setNewState(PlaybackStateCompat.STATE_PLAYING)
-            val notification = notificationFactory() ?: return
-
-            /*
-             * ActivityCompat#requestPermissions
-             * here to request the missing permissions, and then overriding
-             * public void onRequestPermissionsResult(int requestCode, String[] permissions,
-             *                                          int[] grantResults)
-             * to handle the case where the user grants the permission. See the documentation
-             * for ActivityCompat#requestPermissions for more details.
-             */
-            if (ActivityCompat.checkSelfPermission(
-                    this@MediaPlayerService,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                return
-            }
-
-            notificationManager.notify(NOTIFICATION_ID, notification)
-            startForegroundServiceWithPlayer()
-        }
-
-        private fun startForegroundServiceWithPlayer() {
-            val notificationFactory = notificationFactory() ?: return
-
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                startForeground(NOTIFICATION_ID, notificationFactory)
-            } else {
-                startForeground(
-                    NOTIFICATION_ID,
-                    notificationFactory,
-                    FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-                )
-            }
-        }
-
-        override fun onPause() {
-            unregisterReceivers()
-
-            mediaSession.isActive = false
-            mediaPlayer.pause()
-            setNewState(PlaybackStateCompat.STATE_PAUSED)
-            val notification = notificationFactory() ?: return
-
-            /*
-             * ActivityCompat#requestPermissions
-             * here to request the missing permissions, and then overriding
-             * public void onRequestPermissionsResult(int requestCode, String[] permissions,
-             *                                          int[] grantResults)
-             * to handle the case where the user grants the permission. See the documentation
-             * for ActivityCompat#requestPermissions for more details.
-             */
-            if (ActivityCompat.checkSelfPermission(
-                    this@MediaPlayerService,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                return
-            }
-
-            notificationManager.notify(NOTIFICATION_ID, notification)
-            stopForeground(STOP_FOREGROUND_DETACH)
-        }
-
-        override fun onStop() {
-            super.onStop()
-            try {
-                unregisterReceivers()
-            } catch (e: IllegalArgumentException) {
-                Timber.w(e)
-            }
-            mediaSession.isActive = false
-            mediaPlayer.stop()
-            setNewState(PlaybackStateCompat.STATE_STOPPED)
-            notificationManager.cancel(NOTIFICATION_ID)
-            stopForeground(STOP_FOREGROUND_REMOVE)
-        }
-
-        override fun onSkipToPrevious() {
-            super.onSkipToPrevious()
-            setNewState(PlaybackStateCompat.STATE_SKIPPING_TO_PREVIOUS)
-        }
-
-        override fun onSkipToNext() {
-            super.onSkipToNext()
-            setNewState(PlaybackStateCompat.STATE_SKIPPING_TO_NEXT)
-        }
-
-        override fun onSetRepeatMode(repeatMode: Int) {
-            mediaSession.setRepeatMode(repeatMode)
-            when (repeatMode) {
-                PlaybackStateCompat.REPEAT_MODE_ONE -> {
-                    //mediaPlayer.isLooping = true
+        player = ExoPlayer.Builder(this).build().apply {
+            repeatMode = Player.REPEAT_MODE_ONE
+            addListener(object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    updateNotification()
+                    if (isPlaying) registerReceivers() else unregisterReceivers()
                 }
-                else -> {
-                    //mediaPlayer.isLooping = false
-                }
-            }
+            })
         }
 
-        override fun onMediaButtonEvent(mediaButtonEvent: Intent): Boolean {
-            val keyEvent = mediaButtonEvent.getParcelableExtra<KeyEvent?>(Intent.EXTRA_KEY_EVENT)
-            if (keyEvent == null || keyEvent.action != KeyEvent.ACTION_DOWN) {
-                return false
-            }
-            return when (keyEvent.keyCode) {
-                KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD -> {
-                    onSetRepeatMode(PlaybackStateCompat.REPEAT_MODE_ONE)
-                    true
-                }
-                else -> super.onMediaButtonEvent(mediaButtonEvent)
+        mediaSession = MediaSession.Builder(this, player)
+            .setCallback(MediaSessionCallback())
+            .build()
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = mediaSession
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        unregisterReceivers()
+        player.stop()
+        player.clearMediaItems()
+        notificationManager.cancel(NotificationFactory.NOTIFICATION_ID)
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
+
+    override fun onDestroy() {
+        unregisterReceivers()
+        notificationManager.cancel(NotificationFactory.NOTIFICATION_ID)
+        mediaSession.release()
+        player.release()
+        super.onDestroy()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            NotificationFactory.ACTION_PLAY -> player.play()
+            NotificationFactory.ACTION_PAUSE -> player.pause()
+            NotificationFactory.ACTION_SKIP_TO_NEXT -> player.seekToNext()
+            NotificationFactory.ACTION_SKIP_TO_PREVIOUS -> player.seekToPrevious()
+            NotificationFactory.ACTION_STOP -> {
+                player.stop()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
             }
         }
+        return super.onStartCommand(intent, flags, startId)
+    }
 
-        private fun setNewState(@PlaybackStateCompat.State newState: Int) {
-            mediaState = newState
-            stateBuilder = PlaybackStateCompat.Builder()
-            stateBuilder
-                    .setActions(PLAYBACK_ACTION)
-                    .setState(newState, mediaPlayer.currentPosition.toLong(), 1.0f)
-            mediaSession.setPlaybackState(stateBuilder.build())
-        }
+    private fun updateNotification() {
+        val notification = notificationFactory() ?: return
+        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
 
-        override fun onSeekTo(pos: Long) {
-            super.onSeekTo(pos)
-            mediaPlayer.seekTo(pos.toInt())
+        if (player.isPlaying) {
+            notificationManager.notify(NotificationFactory.NOTIFICATION_ID, notification)
         }
     }
 
     private fun registerReceivers() {
         initializeReceiversIfNeed()
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(audioNoisyReceiver, audioNoisyFilter, RECEIVER_NOT_EXPORTED)
-            registerReceiver(playbackSpeedReceiver, audioSpeedFilter, RECEIVER_NOT_EXPORTED)
+            registerReceiver(audioNoisyReceiver, audioNoisyFilter, Context.RECEIVER_NOT_EXPORTED)
+            registerReceiver(playbackSpeedReceiver, audioSpeedFilter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(audioNoisyReceiver, audioNoisyFilter)
             registerReceiver(playbackSpeedReceiver, audioSpeedFilter)
@@ -253,7 +129,7 @@ class MediaPlayerService : MediaBrowserServiceCompat() {
         if (audioNoisyReceiver == null) {
             audioNoisyReceiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
-                    mediaSession.controller.transportControls.pause()
+                    player.pause()
                 }
             }
         }
@@ -261,99 +137,99 @@ class MediaPlayerService : MediaBrowserServiceCompat() {
             playbackSpeedReceiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
                     val speed = intent.getFloatExtra(KEY_EXTRA_SPEED, 1f)
-                    mediaPlayer.playbackParams = PlaybackParams().setSpeed(speed)
+                    player.playbackParameters = PlaybackParameters(speed)
                 }
             }
         }
     }
 
-    override fun onCreate() {
-        super.onCreate()
-
-        preferenceApplier = PreferenceApplier(this)
-        notificationManager = NotificationManagerCompat.from(this)
-        notificationFactory = NotificationFactory(this) { mediaSession }
-
-        mediaSession = MediaSessionCompat(this, javaClass.simpleName).also {
-            stateBuilder = PlaybackStateCompat.Builder()
-            stateBuilder.setActions(PLAYBACK_ACTION)
-            it.setPlaybackState(stateBuilder.build())
-            it.setCallback(callback)
-            @Suppress("UsePropertyAccessSyntax")
-            setSessionToken(it.sessionToken)
-        }
-    }
-
-    override fun onGetRoot(
-            clientPackageName: String,
-            clientUid: Int,
-            rootHints: Bundle?
-    ): BrowserRoot {
-        return BrowserRoot(ROOT_ID, null)
-    }
-
-    override fun onLoadChildren(
-            parentId: String,
-            result: Result<List<MediaBrowserCompat.MediaItem>>
-    ) {
-        result.sendResult(
-                MusicFileFinder(contentResolver).invoke()
-                        .map { MediaBrowserCompat.MediaItem(it.description, MediaBrowserCompat.MediaItem.FLAG_PLAYABLE) }
-                        .toList()
-        )
-    }
-
-    override fun onTaskRemoved(rootIntent: Intent?) {
-        unregisterReceivers()
-        NotificationManagerCompat.from(this).cancel(NOTIFICATION_ID)
-
-        super.onTaskRemoved(rootIntent)
-    }
-
-    override fun onDestroy() {
-        unregisterReceivers()
-        NotificationManagerCompat.from(this).cancel(NOTIFICATION_ID)
-
-        super.onDestroy()
-    }
-
     private fun unregisterReceivers() {
-        if (audioNoisyReceiver != null) {
-            unregisterReceiver(audioNoisyReceiver)
+        try {
+            audioNoisyReceiver?.let { unregisterReceiver(it) }
+            playbackSpeedReceiver?.let { unregisterReceiver(it) }
+        } catch (e: IllegalArgumentException) {
+            Timber.w(e)
         }
-        if (playbackSpeedReceiver != null) {
-            unregisterReceiver(playbackSpeedReceiver)
-        }
-
         audioNoisyReceiver = null
         playbackSpeedReceiver = null
     }
 
-    companion object {
-        private val audioNoisyFilter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+    private inner class MediaSessionCallback : MediaSession.Callback {
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo
+        ): MediaSession.ConnectionResult {
+            val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                .add(SessionCommand(CUSTOM_COMMAND_SPEED_CHANGE, Bundle.EMPTY))
+                .build()
 
-        private const val ACTION_CHANGE_SPEED = "jp.toastkid.media.audio.speed"
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(sessionCommands)
+                .build()
+        }
 
-        private val audioSpeedFilter = IntentFilter(ACTION_CHANGE_SPEED)
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle
+        ): ListenableFuture<SessionResult> {
+            return when (customCommand.customAction) {
+                CUSTOM_COMMAND_SPEED_CHANGE -> {
+                    val speed = args.getFloat(KEY_EXTRA_SPEED, 1f)
+                    player.playbackParameters = PlaybackParameters(speed)
+                    Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+                else -> Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
+            }
+        }
 
-        private const val ROOT_ID = "media-root"
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>
+        ): ListenableFuture<MutableList<MediaItem>> {
+            return Futures.immediateFuture(mediaItems)
+        }
 
-        private const val NOTIFICATION_ID = 46
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            if (mediaItems.isNotEmpty()) {
+                player.setMediaItem(mediaItems[0])
+                player.prepare()
+                player.playWhenReady = true
+            }
+            return Futures.immediateFuture(
+                MediaSession.MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs)
+            )
+        }
 
-        private const val KEY_EXTRA_SPEED = "speed"
+        /*override fun onPlaybackResumption(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val currentItems = (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }
+            val startIndex = if (currentItems.isNotEmpty()) player.currentMediaItemIndex else C.INDEX_UNSET
+            val startPositionMs = player.currentPosition
 
-        private const val PLAYBACK_ACTION =
-                PlaybackStateCompat.ACTION_PLAY or
-                        PlaybackStateCompat.ACTION_PAUSE or
-                        PlaybackStateCompat.ACTION_PLAY_PAUSE or
-                        PlaybackStateCompat.ACTION_STOP or
-                        PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
-                        PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
-                        PlaybackStateCompat.ACTION_SEEK_TO
-
-        fun makeSpeedIntent(speed: Float) =
-                Intent(ACTION_CHANGE_SPEED)
-                        .also { it.putExtra(KEY_EXTRA_SPEED, speed) }
+            return Futures.immediateFuture(
+                MediaSession.MediaItemsWithStartPosition(currentItems, startIndex, startPositionMs)
+            )
+        }*/
     }
 
+    companion object {
+        private const val ACTION_CHANGE_SPEED = "jp.toastkid.media.audio.speed"
+        private const val CUSTOM_COMMAND_SPEED_CHANGE = "jp.toastkid.media.audio.speed_change"
+        private const val KEY_EXTRA_SPEED = "speed"
+
+        fun makeSpeedIntent(speed: Float) = Intent(ACTION_CHANGE_SPEED).also {
+            it.putExtra(KEY_EXTRA_SPEED, speed)
+        }
+    }
 }
