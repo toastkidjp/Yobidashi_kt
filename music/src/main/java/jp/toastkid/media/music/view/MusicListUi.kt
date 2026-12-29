@@ -9,10 +9,10 @@
 package jp.toastkid.media.music.view
 
 import android.content.ComponentName
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
-import android.support.v4.media.MediaBrowserCompat
-import android.support.v4.media.session.MediaControllerCompat
-import android.support.v4.media.session.PlaybackStateCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -57,149 +59,123 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
-import androidx.core.os.bundleOf
 import androidx.lifecycle.ViewModelProvider
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
 import jp.toastkid.lib.ContentViewModel
 import jp.toastkid.media.R
 import jp.toastkid.media.music.MediaPlayerService
+import jp.toastkid.media.music.MusicFileFinder
 import jp.toastkid.media.music.popup.MediaPlayerPopupViewModel
 import jp.toastkid.media.music.popup.playback.speed.PlayingSpeed
 import jp.toastkid.ui.image.EfficientImage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.withContext
 
+@androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MusicListUi() {
     val activity = LocalActivity.current as? ComponentActivity ?: return
+    val context = LocalContext.current
 
     val mediaPlayerPopupViewModel = remember { MediaPlayerPopupViewModel() }
 
-    val lastSubscriber = remember { AtomicReference<() -> Unit>() }
-
-    val mediaBrowser = remember {
-        MediaBrowserCompat(
-            activity,
-            ComponentName(activity, MediaPlayerService::class.java),
-            object : MediaBrowserCompat.ConnectionCallback() {
-                override fun onConnected() {
-                    lastSubscriber.get().invoke()
-                }
-            },
-            null
-        )
-    }
-
-    val mediaControllerHolder = remember { AtomicReference<MediaControllerCompat?>() }
-
-    LaunchedEffect(key1 = mediaBrowser.isConnected) {
-        lastSubscriber.set {
-            val mediaControllerCompat =
-                MediaControllerCompat(activity, mediaBrowser.sessionToken)
-            mediaControllerHolder.set(mediaControllerCompat)
-
-            mediaControllerCompat.registerCallback(
-                object : MediaControllerCompat.Callback() {
-
-                    override fun onPlaybackStateChanged(state: PlaybackStateCompat?) {
-                        when (state?.state) {
-                            PlaybackStateCompat.STATE_SKIPPING_TO_PREVIOUS -> {
-                                mediaPlayerPopupViewModel.previous()?.let {
-                                    play(it, mediaControllerHolder.get(), mediaPlayerPopupViewModel)
-                                }
-                            }
-                            PlaybackStateCompat.STATE_SKIPPING_TO_NEXT -> {
-                                mediaPlayerPopupViewModel.next()?.let {
-                                    play(it, mediaControllerHolder.get(), mediaPlayerPopupViewModel)
-                                }
-                            }
-                            PlaybackStateCompat.STATE_PLAYING -> mediaPlayerPopupViewModel.playing = true
-                            PlaybackStateCompat.STATE_PAUSED,
-                            PlaybackStateCompat.STATE_STOPPED -> mediaPlayerPopupViewModel.playing = false
-                            else -> Unit
-                        }
-                    }
-                }
-            )
-
-            mediaBrowser.subscribe(
-                mediaBrowser.root,
-                object : MediaBrowserCompat.SubscriptionCallback() {
-
-                    override fun onChildrenLoaded(
-                        parentId: String,
-                        children: MutableList<MediaBrowserCompat.MediaItem>
-                    ) {
-                        if (children.isEmpty()) {
-                            //hide()
-                            return
-                        }
-
-                        mediaControllerHolder.get()?.also {
-                            it.transportControls?.prepare()
-                        }
-
-                        mediaPlayerPopupViewModel.nextMusics(children)
-                    }
-                }
-            )
-        }
-
-        if (mediaBrowser.isConnected.not()) {
-            mediaBrowser.connect()
-        }
-    }
-
     val coroutineScope = rememberCoroutineScope()
+
+    var mediaController = remember { mutableStateOf<MediaController?>(null) }
+
+    DisposableEffect(Unit) {
+        val sessionToken = SessionToken(context, ComponentName(context, MediaPlayerService::class.java))
+        val controllerFuture = MediaController.Builder(context, sessionToken).buildAsync()
+
+        controllerFuture.addListener({
+            val controller = controllerFuture.get()
+            mediaController.value = controller
+
+            controller.addListener(object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    mediaPlayerPopupViewModel.playing = isPlaying
+                }
+
+                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) return
+                    mediaPlayerPopupViewModel.current.value = mediaItem
+                }
+            })
+
+            coroutineScope.launch(Dispatchers.IO) {
+                val musics = MusicFileFinder(context.contentResolver).invoke(context)
+                withContext(Dispatchers.Main) {
+                    mediaPlayerPopupViewModel.nextMusics(musics)
+                }
+            }
+
+        }, ContextCompat.getMainExecutor(context))
+
+        onDispose {
+            MediaController.releaseFuture(controllerFuture)
+            mediaController.value = null
+        }
+    }
+
     val state = rememberModalBottomSheetState()
 
     ModalBottomSheet(
         sheetState = state,
-        onDismissRequest = { ViewModelProvider(activity).get(ContentViewModel::class).switchMusicListUi() },
+        onDismissRequest = {
+            ViewModelProvider(activity).get(ContentViewModel::class.java).switchMusicListUi()
+        },
         tonalElevation = 1.dp,
         containerColor = MaterialTheme.colorScheme.primary,
     ) {
         MusicList(
-            {
-                play(it, mediaControllerHolder.get(), mediaPlayerPopupViewModel)
+            onClickItem = { item ->
+                mediaController.value.let { play(item, it, mediaPlayerPopupViewModel) }
             },
-            {
+            onClickLyrics = {
                 ViewModelProvider(activity)
                     .get(ContentViewModel::class.java)
                     .open("https://www.google.com/search?q=$it Lyrics".toUri())
             },
-            {
-                mediaPlayerPopupViewModel.previous()?.let {
-                    play(it, mediaControllerHolder.get(), mediaPlayerPopupViewModel)
-                }
+            previous = {
+                mediaController.value?.seekToPrevious()
             },
-            {
-                mediaPlayerPopupViewModel.next()?.let {
-                    play(it, mediaControllerHolder.get(), mediaPlayerPopupViewModel)
-                }
+            next = {
+                mediaController.value?.seekToNext()
             },
-            { stop(mediaControllerHolder.get(), mediaPlayerPopupViewModel) },
-            { switchState(mediaControllerHolder.get(), mediaPlayerPopupViewModel) },
-            {
+            stop = {
+                stop(mediaController.value, mediaPlayerPopupViewModel)
+            },
+            switchState = {
+                switchState(mediaController.value, mediaPlayerPopupViewModel)
+            },
+            shuffle = {
                 val random = mediaPlayerPopupViewModel.musics.random()
-                play(random, mediaControllerHolder.get(), mediaPlayerPopupViewModel)
+                play(random, mediaController.value, mediaPlayerPopupViewModel)
             },
-            {
+            close = {
                 coroutineScope.launch {
                     state.hide()
-                    ViewModelProvider(activity).get(ContentViewModel::class).switchMusicListUi()
+                    ViewModelProvider(activity).get(ContentViewModel::class.java).switchMusicListUi()
                 }
             },
-            mediaPlayerPopupViewModel.musics,
-            mediaPlayerPopupViewModel.playing
+            mediaItems = mediaPlayerPopupViewModel.musics,
+            playing = mediaPlayerPopupViewModel.playing
         )
     }
 }
 
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 internal fun MusicList(
-    onClickItem: (MediaBrowserCompat.MediaItem) -> Unit,
+    onClickItem: (MediaItem) -> Unit,
     onClickLyrics: (String) -> Unit,
     previous: () -> Unit,
     next: () -> Unit,
@@ -207,7 +183,7 @@ internal fun MusicList(
     switchState: () -> Unit,
     shuffle: () -> Unit,
     close: () -> Unit,
-    mediaItems: SnapshotStateList<MediaBrowserCompat.MediaItem>,
+    mediaItems: SnapshotStateList<MediaItem>,
     playing: Boolean
 ) {
     val context = LocalContext.current
@@ -257,7 +233,7 @@ internal fun MusicList(
                 modifier = Modifier
                     .width(44.dp)
                     .fillMaxHeight()
-                    .clickable { next() }
+                    .clickable(onClick = next)
             )
             Icon(
                 painterResource(R.drawable.ic_shuffle),
@@ -266,7 +242,7 @@ internal fun MusicList(
                 modifier = Modifier
                     .width(44.dp)
                     .fillMaxHeight()
-                    .clickable { shuffle() }
+                    .clickable(onClick = shuffle)
             )
 
             Box(
@@ -274,9 +250,7 @@ internal fun MusicList(
                     .width(88.dp)
                     .fillMaxHeight()
                     .padding(8.dp)
-                    .clickable {
-                        expanded = true
-                    }
+                    .clickable { expanded = true }
             ) {
                 Text(
                     text = stringResource(id = currentSpeed),
@@ -301,7 +275,8 @@ internal fun MusicList(
                                 currentSpeed = values[index].textId
                                 context.sendBroadcast(MediaPlayerService.makeSpeedIntent(values[index].speed))
                                 expanded = false
-                        })
+                            }
+                        )
                     }
                 }
             }
@@ -316,8 +291,9 @@ internal fun MusicList(
                     .clickable(onClick = close)
             )
         }
+
         LazyColumn {
-            items(mediaItems, { it.description.mediaId ?: "" }) { music ->
+            items(mediaItems, { it.mediaId }) { music ->
                 Surface(
                     shadowElevation = 4.dp,
                     modifier = Modifier
@@ -330,14 +306,16 @@ internal fun MusicList(
                             .clickable { onClickItem(music) }
                             .padding(4.dp)
                     ) {
+                        val artwork = rememberArtworkBitmap(music)
+
                         EfficientImage(
-                            music.description.iconUri,
+                            artwork,
                             contentDescription = "TODO",
                             contentScale = ContentScale.FillBounds,
                             alignment = Alignment.Center,
                             placeholder = painterResource(id = R.drawable.ic_music),
                             modifier = Modifier
-                                .width(44.dp)
+                                .size(44.dp)
                                 .fillMaxHeight()
                                 .padding(end = 4.dp)
                         )
@@ -347,13 +325,13 @@ internal fun MusicList(
                                 .fillMaxHeight()
                         ) {
                             Text(
-                                text = music.description.title.toString(),
+                                text = music.mediaMetadata.title?.toString() ?: "",
                                 fontSize = 18.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = music.description.subtitle.toString(),
+                                text = music.mediaMetadata.artist?.toString() ?: "",
                                 fontSize = 12.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -367,7 +345,7 @@ internal fun MusicList(
                                 .width(36.dp)
                                 .fillMaxHeight()
                                 .clickable {
-                                    onClickLyrics(music.description.title?.toString() ?: "")
+                                    onClickLyrics(music.mediaMetadata.title?.toString() ?: "")
                                 }
                         )
                     }
@@ -378,65 +356,65 @@ internal fun MusicList(
 }
 
 fun switchState(
-    mediaController: MediaControllerCompat?,
-    mediaPlayerPopupViewModel: MediaPlayerPopupViewModel
+    controller: MediaController?,
+    viewModel: MediaPlayerPopupViewModel
 ) {
-    mediaController?.metadata ?: return
-    when (mediaController.playbackState?.state) {
-        PlaybackStateCompat.STATE_PLAYING -> pause(mediaController, mediaPlayerPopupViewModel)
-        PlaybackStateCompat.STATE_PAUSED -> play(mediaController, mediaPlayerPopupViewModel)
-        else -> Unit
+    controller ?: return
+    if (controller.isPlaying) {
+        controller.pause()
+    } else {
+        if (controller.playbackState == Player.STATE_IDLE) {
+            controller.prepare()
+        }
+        controller.play()
     }
 }
 
 private fun play(
-    mediaItem: MediaBrowserCompat.MediaItem,
-    mediaController: MediaControllerCompat?,
-    mediaPlayerPopupViewModel: MediaPlayerPopupViewModel
+    mediaItem: MediaItem,
+    controller: MediaController?,
+    viewModel: MediaPlayerPopupViewModel
 ) {
-    val mediaUri = mediaItem.description.mediaUri
-    if (mediaUri == null || mediaUri == Uri.EMPTY) {
-        return
-    }
+    controller ?: return
+    val uri = mediaItem.localConfiguration?.uri
+    if (uri == null || uri == Uri.EMPTY) return
 
-    mediaPlayerPopupViewModel.current.value = mediaItem
+    val exists = viewModel.musics.any { it.mediaId == mediaItem.mediaId }
+    if (!exists) return
 
-    mediaController
-        ?.transportControls
-        ?.playFromUri(mediaUri, bundleOf())
+    controller.setMediaItem(mediaItem)
+    viewModel.current.value = mediaItem
 }
 
 private fun stop(
-    mediaController: MediaControllerCompat?,
-    mediaPlayerPopupViewModel: MediaPlayerPopupViewModel
+    controller: MediaController?,
+    viewModel: MediaPlayerPopupViewModel
 ) {
-    mediaController?.metadata ?: return
-
-    mediaController.transportControls.stop()
-
-    mediaPlayerPopupViewModel.playing = false
-
-    mediaPlayerPopupViewModel.current.value = null
+    controller ?: return
+    controller.stop()
+    viewModel.playing = false
+    viewModel.current.value = null
 }
 
-private fun play(
-    mediaController: MediaControllerCompat,
-    mediaPlayerPopupViewModel: MediaPlayerPopupViewModel
-) {
-    mediaController.metadata ?: return
+@Composable
+fun rememberArtworkBitmap(mediaItem: MediaItem): Bitmap? {
+    val context = LocalContext.current
+    var bitmap by remember(mediaItem.mediaId) { mutableStateOf<Bitmap?>(null) }
 
-    mediaController.transportControls.play()
-
-    mediaPlayerPopupViewModel.playing = true
-}
-
-private fun pause(
-    mediaController: MediaControllerCompat,
-    mediaPlayerPopupViewModel: MediaPlayerPopupViewModel
-) {
-    mediaController.metadata ?: return
-
-    mediaController.transportControls.pause()
-
-    mediaPlayerPopupViewModel.playing = false
+    LaunchedEffect(mediaItem.mediaId) {
+        withContext(Dispatchers.IO) {
+            val uri = mediaItem.localConfiguration?.uri ?: return@withContext
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(context, uri)
+                retriever.embeddedPicture?.let {
+                    bitmap = BitmapFactory.decodeByteArray(it, 0, it.size)
+                }
+            } catch (_: Exception) {
+            } finally {
+                try { retriever.release() } catch (_: Exception) {}
+            }
+        }
+    }
+    return bitmap
 }
