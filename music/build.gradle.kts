@@ -40,6 +40,8 @@ tasks.withType<GenerateBuildConfig> {
 }
 
 dependencies {
+    implementation("androidx.media3:media3-exoplayer:1.11.2")
+    implementation("androidx.media3:media3-session:1.11.2")
     implementation(project(path = ":lib"))
     implementation(project(path = ":ui"))
 
@@ -51,7 +53,7 @@ dependencies {
     implementation(libraries.lifecycleRuntimeKtx)
     implementation(libraries.activityCompose)
 
-    implementation("androidx.media:media:1.7.1")
+    implementation("androidx.media3:media3-ui:1.11.2")
 
     implementation(libraries.timber)
     implementation(libraries.coroutines)
