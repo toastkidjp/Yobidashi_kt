@@ -10,24 +10,31 @@ package jp.toastkid.media.music
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import timber.log.Timber
-import java.io.FileNotFoundException
 
 /**
  * @author toastkidjp
  */
 class AlbumArtFinder(private val contentResolver: ContentResolver) {
 
-    operator fun invoke(album1Uri: Uri): Bitmap? {
-        try {
-            return contentResolver.openInputStream(album1Uri).use {
-                BitmapFactory.decodeStream(it)
+    operator fun invoke(mediaUri: Uri): Bitmap? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(contentResolver.openFileDescriptor(mediaUri, "r")?.fileDescriptor)
+            val art = retriever.embeddedPicture
+            art?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+        } catch (e: Exception) {
+            Timber.w(e)
+            null
+        } finally {
+            try {
+                retriever.release()
+            } catch (e: Exception) {
+                Timber.w(e)
             }
-        } catch (e: FileNotFoundException) {
-            Timber.e(e)
         }
-        return null
     }
 
 }
