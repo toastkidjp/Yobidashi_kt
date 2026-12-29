@@ -16,7 +16,7 @@
             />
 
     <application>
-        <receiver android:name="androidx.media.session.MediaButtonReceiver"
+        <receiver android:name="androidx.media3.session.MediaButtonReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
