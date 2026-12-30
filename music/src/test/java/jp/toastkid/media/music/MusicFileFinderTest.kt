@@ -16,6 +16,7 @@ import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
 import io.mockk.just
+import io.mockk.mockk
 import io.mockk.unmockkAll
 import io.mockk.verify
 import org.junit.After
@@ -48,7 +49,7 @@ class MusicFileFinderTest {
 
     @Test
     fun invoke() {
-        musicFileFinder.invoke()
+        musicFileFinder.invoke(mockk())
 
         verify { contentResolver.query(any(), any(), any(), any(), any()) }
         verify { cursor.close() }
