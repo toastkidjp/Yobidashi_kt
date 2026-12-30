@@ -147,7 +147,7 @@ class MediaPlayerService : MediaSessionService() {
         initializeReceiversIfNeed()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(audioNoisyReceiver, audioNoisyFilter, RECEIVER_NOT_EXPORTED)
-            registerReceiver(playbackSpeedReceiver, audioSpeedFilter, Context.RECEIVER_NOT_EXPORTED)
+            registerReceiver(playbackSpeedReceiver, audioSpeedFilter, RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(audioNoisyReceiver, audioNoisyFilter)
             registerReceiver(playbackSpeedReceiver, audioSpeedFilter)
