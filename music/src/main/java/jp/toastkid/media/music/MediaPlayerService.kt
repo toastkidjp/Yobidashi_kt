@@ -89,7 +89,7 @@ class MediaPlayerService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = mediaSession
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (!isPlaybackOngoing()) {
+        if (!isPlaybackOngoing) {
             unregisterReceivers()
             pauseAllPlayersAndStopSelf()
         }
