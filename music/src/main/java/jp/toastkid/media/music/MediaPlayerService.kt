@@ -185,7 +185,6 @@ class MediaPlayerService : MediaSessionService() {
 
     companion object {
         private const val ACTION_CHANGE_SPEED = "jp.toastkid.media.audio.speed"
-        private const val CUSTOM_COMMAND_SPEED_CHANGE = "jp.toastkid.media.audio.speed_change"
         private const val KEY_EXTRA_SPEED = "speed"
 
         const val ACTION_PLAY_MEDIA = "jp.toastkid.media.PLAY_MEDIA"
