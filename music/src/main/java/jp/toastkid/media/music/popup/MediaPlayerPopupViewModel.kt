@@ -32,15 +32,6 @@ class MediaPlayerPopupViewModel {
 
     val current = mutableStateOf<MediaItem?>(null)
 
-    fun previous(): MediaItem? {
-        val currentIndex = _musics.indexOf(current.value)
-        if (currentIndex == -1) {
-            return null
-        }
-
-        return _musics[calculateCorrectIndex(currentIndex - 1)]
-    }
-
     fun next(): MediaItem? {
         val currentIndex = _musics.indexOf(current.value)
         if (currentIndex == -1) {
