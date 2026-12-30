@@ -7,27 +7,20 @@
  */
 package jp.toastkid.media.music
 
-import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Build
-import android.os.Bundle
-import androidx.core.app.ActivityCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import androidx.media3.session.SessionCommand
-import androidx.media3.session.SessionError
-import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import jp.toastkid.lib.preference.PreferenceApplier
@@ -39,7 +32,6 @@ class MediaPlayerService : MediaSessionService() {
 
     private lateinit var player: ExoPlayer
     private lateinit var mediaSession: MediaSession
-    private lateinit var notificationManager: NotificationManagerCompat
     private lateinit var preferenceApplier: PreferenceApplier
     private lateinit var notificationFactory: NotificationFactory
 
@@ -53,18 +45,41 @@ class MediaPlayerService : MediaSessionService() {
         super.onCreate()
 
         preferenceApplier = PreferenceApplier(this)
-        notificationManager = NotificationManagerCompat.from(this)
         notificationFactory = NotificationFactory(this) { mediaSession }
 
-        player = ExoPlayer.Builder(this).build().apply {
-            repeatMode = Player.REPEAT_MODE_ONE
-            addListener(object : Player.Listener {
-                override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    updateNotification()
-                    if (isPlaying) registerReceivers() else unregisterReceivers()
-                }
-            })
-        }
+        player = ExoPlayer.Builder(this)
+            .setAudioAttributes(
+                androidx.media3.common.AudioAttributes.DEFAULT,
+                false
+            )
+            .build().apply {
+                repeatMode = Player.REPEAT_MODE_OFF
+                addListener(object : Player.Listener {
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        if (isPlaying) registerReceivers() else unregisterReceivers()
+                    }
+
+                    override fun onPlaybackStateChanged(state: Int) {
+                        if (state == Player.STATE_ENDED && mediaItemCount > 0) {
+                            val nextIndex = currentMediaItemIndex + 1
+                            if (nextIndex < mediaItemCount) {
+                                seekTo(nextIndex, 0)
+                                playWhenReady = true
+                            }
+                        }
+                    }
+
+                    override fun onPlayerError(error: PlaybackException) {
+                        if (mediaItemCount > 0) {
+                            val nextIndex = currentMediaItemIndex + 1
+                            if (nextIndex < mediaItemCount) {
+                                seekTo(nextIndex, 0)
+                                playWhenReady = true
+                            }
+                        }
+                    }
+                })
+            }
 
         mediaSession = MediaSession.Builder(this, player)
             .setCallback(MediaSessionCallback())
@@ -74,50 +89,64 @@ class MediaPlayerService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = mediaSession
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        unregisterReceivers()
-        player.stop()
-        player.clearMediaItems()
-        notificationManager.cancel(NotificationFactory.NOTIFICATION_ID)
-        stopSelf()
-        super.onTaskRemoved(rootIntent)
+        if (!isPlaybackOngoing()) {
+            unregisterReceivers()
+            pauseAllPlayersAndStopSelf()
+        }
     }
 
     override fun onDestroy() {
         unregisterReceivers()
-        notificationManager.cancel(NotificationFactory.NOTIFICATION_ID)
         mediaSession.release()
         player.release()
         super.onDestroy()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            NotificationFactory.ACTION_PLAY -> player.play()
-            NotificationFactory.ACTION_PAUSE -> player.pause()
-            NotificationFactory.ACTION_SKIP_TO_NEXT -> player.seekToNext()
-            NotificationFactory.ACTION_SKIP_TO_PREVIOUS -> player.seekToPrevious()
-            NotificationFactory.ACTION_STOP -> {
-                player.stop()
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
-            }
+        notificationFactory()?.let {
+            startForeground(NotificationFactory.NOTIFICATION_ID, it)
         }
+
+        if (intent?.action == ACTION_PLAY_MEDIA) {
+            val mediaUri = intent.getStringExtra("media_uri")
+            if (mediaUri != null) {
+                val newItem = MediaItem.fromUri(mediaUri)
+                if (player.mediaItemCount == 0) {
+                    player.setMediaItem(newItem)
+                    player.prepare()
+                } else {
+                    player.addMediaItem(newItem)
+                }
+                player.playWhenReady = true
+            }
+            onUpdateNotification(mediaSession, true)
+        }
+
         return super.onStartCommand(intent, flags, startId)
     }
 
-    private fun updateNotification() {
-        val notification = notificationFactory() ?: return
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+    private inner class MediaSessionCallback : MediaSession.Callback {
 
-        if (player.isPlaying) {
-            notificationManager.notify(NotificationFactory.NOTIFICATION_ID, notification)
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            player.setMediaItems(mediaItems, startIndex, startPositionMs)
+            player.prepare()
+            player.playWhenReady = true
+            return Futures.immediateFuture(
+                MediaSession.MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs)
+            )
         }
     }
 
     private fun registerReceivers() {
         initializeReceiversIfNeed()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(audioNoisyReceiver, audioNoisyFilter, Context.RECEIVER_NOT_EXPORTED)
+            registerReceiver(audioNoisyReceiver, audioNoisyFilter, RECEIVER_NOT_EXPORTED)
             registerReceiver(playbackSpeedReceiver, audioSpeedFilter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(audioNoisyReceiver, audioNoisyFilter)
@@ -129,7 +158,7 @@ class MediaPlayerService : MediaSessionService() {
         if (audioNoisyReceiver == null) {
             audioNoisyReceiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
-                    player.pause()
+                    player.playWhenReady = false
                 }
             }
         }
@@ -154,82 +183,36 @@ class MediaPlayerService : MediaSessionService() {
         playbackSpeedReceiver = null
     }
 
-    private inner class MediaSessionCallback : MediaSession.Callback {
-        override fun onConnect(
-            session: MediaSession,
-            controller: MediaSession.ControllerInfo
-        ): MediaSession.ConnectionResult {
-            val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
-                .add(SessionCommand(CUSTOM_COMMAND_SPEED_CHANGE, Bundle.EMPTY))
-                .build()
-
-            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-                .setAvailableSessionCommands(sessionCommands)
-                .build()
-        }
-
-        override fun onCustomCommand(
-            session: MediaSession,
-            controller: MediaSession.ControllerInfo,
-            customCommand: SessionCommand,
-            args: Bundle
-        ): ListenableFuture<SessionResult> {
-            return when (customCommand.customAction) {
-                CUSTOM_COMMAND_SPEED_CHANGE -> {
-                    val speed = args.getFloat(KEY_EXTRA_SPEED, 1f)
-                    player.playbackParameters = PlaybackParameters(speed)
-                    Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
-                }
-                else -> Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
-            }
-        }
-
-        override fun onAddMediaItems(
-            mediaSession: MediaSession,
-            controller: MediaSession.ControllerInfo,
-            mediaItems: MutableList<MediaItem>
-        ): ListenableFuture<MutableList<MediaItem>> {
-            return Futures.immediateFuture(mediaItems)
-        }
-
-        override fun onSetMediaItems(
-            mediaSession: MediaSession,
-            controller: MediaSession.ControllerInfo,
-            mediaItems: List<MediaItem>,
-            startIndex: Int,
-            startPositionMs: Long
-        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-            if (mediaItems.isNotEmpty()) {
-                player.setMediaItem(mediaItems[0])
-                player.prepare()
-                player.playWhenReady = true
-            }
-            return Futures.immediateFuture(
-                MediaSession.MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs)
-            )
-        }
-
-        /*override fun onPlaybackResumption(
-            session: MediaSession,
-            controller: MediaSession.ControllerInfo
-        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-            val currentItems = (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }
-            val startIndex = if (currentItems.isNotEmpty()) player.currentMediaItemIndex else C.INDEX_UNSET
-            val startPositionMs = player.currentPosition
-
-            return Futures.immediateFuture(
-                MediaSession.MediaItemsWithStartPosition(currentItems, startIndex, startPositionMs)
-            )
-        }*/
-    }
-
     companion object {
         private const val ACTION_CHANGE_SPEED = "jp.toastkid.media.audio.speed"
         private const val CUSTOM_COMMAND_SPEED_CHANGE = "jp.toastkid.media.audio.speed_change"
         private const val KEY_EXTRA_SPEED = "speed"
 
+        const val ACTION_PLAY_MEDIA = "jp.toastkid.media.PLAY_MEDIA"
+        const val ACTION_PAUSE = "jp.toastkid.media.PAUSE"
+        const val ACTION_PLAY = "jp.toastkid.media.PLAY"
+        const val ACTION_STOP = "jp.toastkid.media.STOP"
+
         fun makeSpeedIntent(speed: Float) = Intent(ACTION_CHANGE_SPEED).also {
             it.putExtra(KEY_EXTRA_SPEED, speed)
+        }
+
+        fun makePauseIntent(context: Context): Intent {
+            return Intent(context, MediaPlayerService::class.java).apply {
+                action = ACTION_PAUSE
+            }
+        }
+
+        fun makePlayIntent(context: Context): Intent {
+            return Intent(context, MediaPlayerService::class.java).apply {
+                action = ACTION_PLAY
+            }
+        }
+
+        fun makeStopIntent(context: Context): Intent {
+            return Intent(context, MediaPlayerService::class.java).apply {
+                action = ACTION_STOP
+            }
         }
     }
 }
