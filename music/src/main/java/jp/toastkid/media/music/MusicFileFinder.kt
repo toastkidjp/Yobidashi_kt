@@ -10,8 +10,6 @@ package jp.toastkid.media.music
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
-import android.media.MediaMetadataRetriever
-import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import androidx.annotation.OptIn
@@ -75,20 +73,6 @@ class MusicFileFinder(private val contentResolver: ContentResolver) {
 
         cursor?.close()
         return result
-    }
-
-    private fun loadArtworkBytes(context: Context, mediaUri: Uri): ByteArray? {
-        val retriever = MediaMetadataRetriever()
-        return try {
-            retriever.setDataSource(context, mediaUri)
-            retriever.embeddedPicture // これが ByteArray?
-        } catch (e: Exception) {
-            null
-        } finally {
-            try {
-                retriever.release()
-            } catch (_: Exception) {}
-        }
     }
 
     companion object {
