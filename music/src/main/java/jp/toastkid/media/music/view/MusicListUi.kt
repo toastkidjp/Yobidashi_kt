@@ -9,13 +9,14 @@
 package jp.toastkid.media.music.view
 
 import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,12 +85,9 @@ import kotlinx.coroutines.withContext
 fun MusicListUi() {
     val activity = LocalActivity.current as? ComponentActivity ?: return
     val context = LocalContext.current
-
     val mediaPlayerPopupViewModel = remember { MediaPlayerPopupViewModel() }
-
     val coroutineScope = rememberCoroutineScope()
-
-    var mediaController = remember { mutableStateOf<MediaController?>(null) }
+    var mediaController by remember { mutableStateOf<MediaController?>(null) }
 
     DisposableEffect(Unit) {
         val sessionToken = SessionToken(context, ComponentName(context, MediaPlayerService::class.java))
@@ -97,7 +95,7 @@ fun MusicListUi() {
 
         controllerFuture.addListener({
             val controller = controllerFuture.get()
-            mediaController.value = controller
+            mediaController = controller
 
             controller.addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -121,7 +119,7 @@ fun MusicListUi() {
 
         onDispose {
             MediaController.releaseFuture(controllerFuture)
-            mediaController.value = null
+            mediaController = null
         }
     }
 
@@ -137,7 +135,7 @@ fun MusicListUi() {
     ) {
         MusicList(
             onClickItem = { item ->
-                mediaController.value.let { play(item, it, mediaPlayerPopupViewModel) }
+                playWithQueueViaService(context, mediaController, item, mediaPlayerPopupViewModel)
             },
             onClickLyrics = {
                 ViewModelProvider(activity)
@@ -145,20 +143,43 @@ fun MusicListUi() {
                     .open("https://www.google.com/search?q=$it Lyrics".toUri())
             },
             previous = {
-                mediaController.value?.seekToPrevious()
+                mediaController?.let { controller ->
+                    if (controller.hasPreviousMediaItem()) {
+                        controller.seekToPreviousMediaItem()
+                    } else {
+                        controller.seekTo(controller.mediaItemCount - 1, 0)
+                    }
+                }
             },
             next = {
-                mediaController.value?.seekToNext()
+                mediaController?.let { controller ->
+                    if (controller.hasNextMediaItem()) {
+                        controller.seekToNextMediaItem()
+                    } else {
+                        controller.seekTo(0, 0)
+                    }
+                }
             },
             stop = {
-                stop(mediaController.value, mediaPlayerPopupViewModel)
+                val intent = MediaPlayerService.makeStopIntent(context)
+                ContextCompat.startForegroundService(context, intent)
+                mediaPlayerPopupViewModel.playing = false
+                mediaPlayerPopupViewModel.current.value = null
             },
             switchState = {
-                switchState(mediaController.value, mediaPlayerPopupViewModel)
+                mediaController?.let { controller ->
+                    if (controller.isPlaying) {
+                        val intent = MediaPlayerService.makePauseIntent(context)
+                        ContextCompat.startForegroundService(context, intent)
+                    } else {
+                        val intent = MediaPlayerService.makePlayIntent(context)
+                        ContextCompat.startForegroundService(context, intent)
+                    }
+                }
             },
             shuffle = {
                 val random = mediaPlayerPopupViewModel.musics.random()
-                play(random, mediaController.value, mediaPlayerPopupViewModel)
+                playWithQueueViaService(context, mediaController, random, mediaPlayerPopupViewModel)
             },
             close = {
                 coroutineScope.launch {
@@ -188,7 +209,7 @@ internal fun MusicList(
 ) {
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
-    @StringRes var currentSpeed by remember { mutableIntStateOf(PlayingSpeed.getDefault().textId) }
+    var currentSpeed by remember { mutableIntStateOf(PlayingSpeed.getDefault().textId) }
 
     Column {
         val primaryColor = MaterialTheme.colorScheme.primary
@@ -355,24 +376,11 @@ internal fun MusicList(
     }
 }
 
-fun switchState(
+@androidx.annotation.OptIn(UnstableApi::class)
+private fun playWithQueueViaService(
+    context: Context,
     controller: MediaController?,
-    viewModel: MediaPlayerPopupViewModel
-) {
-    controller ?: return
-    if (controller.isPlaying) {
-        controller.pause()
-    } else {
-        if (controller.playbackState == Player.STATE_IDLE) {
-            controller.prepare()
-        }
-        controller.play()
-    }
-}
-
-private fun play(
     mediaItem: MediaItem,
-    controller: MediaController?,
     viewModel: MediaPlayerPopupViewModel
 ) {
     controller ?: return
@@ -382,19 +390,33 @@ private fun play(
     val exists = viewModel.musics.any { it.mediaId == mediaItem.mediaId }
     if (!exists) return
 
-    controller.setMediaItem(mediaItem)
+    val targetIndex = viewModel.musics.indexOfFirst { it.mediaId == mediaItem.mediaId }
+    if (targetIndex == -1) return
+
+    val serviceIntent = Intent(context, MediaPlayerService::class.java)
+    ContextCompat.startForegroundService(context, serviceIntent)
+
+    if (controller.playbackState == Player.STATE_IDLE || controller.mediaItemCount == 0) {
+        val queue = viewModel.musics.toList()
+        controller.setMediaItems(queue, targetIndex, 0)
+        controller.prepare()
+        controller.play()
+    } else {
+        val idxInPlayer = (0 until controller.mediaItemCount).find { i ->
+            controller.getMediaItemAt(i).mediaId == mediaItem.mediaId
+        }
+        if (idxInPlayer != null) {
+            controller.seekTo(idxInPlayer, 0)
+            controller.play()
+        } else {
+            controller.addMediaItem(mediaItem)
+            controller.seekTo(controller.mediaItemCount - 1, 0)
+            controller.play()
+        }
+    }
     viewModel.current.value = mediaItem
 }
 
-private fun stop(
-    controller: MediaController?,
-    viewModel: MediaPlayerPopupViewModel
-) {
-    controller ?: return
-    controller.stop()
-    viewModel.playing = false
-    viewModel.current.value = null
-}
 
 @Composable
 fun rememberArtworkBitmap(mediaItem: MediaItem): Bitmap? {
